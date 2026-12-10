@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/banner.svg" alt="ReportSaathi AI — Understand your report. Ask better questions." width="100%" />
+<img src="docs/banner.svg" alt="ReportSaathi AI - Understand your report. Ask better questions." width="100%" />
 
 <h3>Understand your report. Ask better questions.</h3>
 
@@ -14,17 +14,18 @@
   <img src="https://img.shields.io/badge/Flask-3.1-0B3C49?style=flat-square&logo=flask&logoColor=white" alt="Flask 3.1" />
   <img src="https://img.shields.io/badge/Gemini-3.5_Flash--Lite-0E7490?style=flat-square&logo=google&logoColor=white" alt="Gemini 3.5 Flash-Lite" />
   <img src="https://img.shields.io/badge/JavaScript-Vanilla-0B3C49?style=flat-square&logo=javascript&logoColor=white" alt="Vanilla JavaScript" />
-  <img src="https://img.shields.io/badge/Cloud_Run-Ready-0E7490?style=flat-square&logo=googlecloud&logoColor=white" alt="Google Cloud Run Ready" />
+  <img src="https://img.shields.io/badge/Vercel-Live_Deployment-000000?style=flat-square&logo=vercel&logoColor=white" alt="Vercel Live Deployment" />
   <img src="https://img.shields.io/badge/Tests-49_Passed-14533B?style=flat-square" alt="49 Tests Passed" />
   <img src="https://img.shields.io/badge/Hackathon-PromptWars_%C3%97_7Blocks-1E407A?style=flat-square" alt="PromptWars x 7Blocks" />
 </p>
 
 <p>
+  <a href="https://reportsaathi-ai.vercel.app"><strong>Live Demo (Vercel)</strong></a> &bull;
   <a href="https://github.com/Misari-Vadalia-13/ReportSaathi-AI">GitHub Repository</a> &bull;
-  <a href="#-application-screenshots">Screenshots</a> &bull;
-  <a href="#-system-architecture">Architecture</a> &bull;
-  <a href="#-installation-and-quick-start">Quick Start</a> &bull;
-  <a href="#-testing-and-quality-assurance">Test Report</a> &bull;
+  <a href="#3-application-screenshots">Screenshots</a> &bull;
+  <a href="#4-system-architecture">Architecture</a> &bull;
+  <a href="#10-installation-and-quick-start">Quick Start</a> &bull;
+  <a href="#12-testing-and-quality-assurance">Test Report</a> &bull;
   <a href="#promptwars-evaluation-criteria--implementation--evidence">Evaluation Mapping</a>
 </p>
 
@@ -36,7 +37,7 @@
 
 ## 1. Problem & Solution
 
-Laboratory reports are written for clinicians—packed with abbreviations (`TLC`, `MCV`, `Hb`), inconsistent units (`/cumm`, `10^3/µL`, `lakhs/cumm`), regional number formatting (`2,50,000` vs `7,500`), and printed reference ranges that patients struggle to interpret.
+Laboratory reports are written for clinicians -packed with abbreviations (`TLC`, `MCV`, `Hb`), inconsistent units (`/cumm`, `10^3/µL`, `lakhs/cumm`), regional number formatting (`2,50,000` vs `7,500`), and printed reference ranges that patients struggle to interpret.
 
 **ReportSaathi AI** solves this by separating **document transcription** (multimodal AI) from **numerical comparison and patient safety** (deterministic Python):
 
@@ -53,7 +54,7 @@ Laboratory reports are written for clinicians—packed with abbreviations (`TLC`
 
 ## 2. Key Features
 
-- **Multimodal PDF & Image Extraction:** Accepts PDF, PNG, and JPEG uploads (up to 5 MB) with preliminary file-signature validation.
+- **Multimodal PDF & Image Extraction:** Accepts PDF, PNG, and JPEG uploads (up to 4 MB to stay within Vercel's 4.5 MB serverless payload limit) with preliminary file-signature validation.
 - **Structured Gemini JSON Output:** Uses `google-genai` `response_schema` to transcribe only printed test rows without prose.
 - **Human-in-the-Loop Verification:** Displays the original document beside an editable table; editing any cell automatically resets verification.
 - **Deterministic Reference Range Analysis:** Evaluates intervals (`70-100`, `70 to 100`), Unicode dashes, inequalities (`<200`, `<=200`, `>40`, `>=40`), and `Up to 5.0`.
@@ -148,7 +149,7 @@ flowchart LR
 | Component | Technology | Architectural Role |
 |---|---|---|
 | **Backend Web Server** | Python 3.13 + Flask 3.1 | Serves SPA and REST endpoints (`/`, `/health`, `/api/extract`, `/api/analyze`, `/api/sample`) |
-| **WSGI Production Server** | Gunicorn 27.0 | Serves Flask in Google Cloud Run container bound to `0.0.0.0:$PORT` |
+| **Hosting / Serverless Runtime** | Vercel (Python Flask Native Preset) | Hosts the live production app at [https://reportsaathi-ai.vercel.app](https://reportsaathi-ai.vercel.app) (`maxDuration: 60s`) |
 | **AI Extraction** | Google Gen AI SDK (`google-genai 3.9`) + `gemini-3.5-flash-lite` | Structured JSON transcription of PDF/PNG/JPEG lab reports |
 | **Frontend UI** | HTML5, CSS3, Vanilla JavaScript | Accessible 3-screen SPA with safe `textContent`/`input.value` DOM rendering |
 | **Testing** | `pytest 9.2` | Automated unit, integration, security, and mocked-failure test suite |
@@ -178,12 +179,10 @@ ReportSaathi-AI/
 ├── docs/
 │   ├── banner.svg          # Original SVG project banner
 │   └── screenshots/        # Compressed application screenshots
-├── Dockerfile              # Cloud Run container build (python:3.13-slim + Gunicorn)
-├── Procfile                # WSGI entrypoint (web: gunicorn app:app)
+├── vercel.json             # Vercel native Flask serverless config (maxDuration: 60s)
+├── .vercelignore           # Excludes local env/cache/tests/docs from Vercel bundle
 ├── requirements.txt        # Pinned minimum Python dependencies
 ├── .env.example            # Environment variable template (no real keys)
-├── .dockerignore           # Excludes local env/cache/tests from Docker context
-├── .gcloudignore           # Excludes local env/cache from Cloud Build uploads
 └── .gitignore              # Excludes .env, .venv, __pycache__, and .pytest_cache from Git
 ```
 
@@ -195,7 +194,7 @@ ReportSaathi-AI/
 - **Structured JSON Schema:** Uses `response_mime_type="application/json"` with Pydantic `ExtractionResponseSchema` in [`ai_service.py`](ai_service.py).
 - **Missing-Value Preservation:** Instructs the model to return `null` for unreadable/missing fields rather than guessing, and server-side validation independently flags incomplete rows regardless of the AI's `review_required` flag.
 - **Optional Unknown-Test Fallback:** [`prompts/definition.txt`](prompts/definition.txt) is only called when a test name is absent from [`knowledge.py`](knowledge.py), passes a strict regex allowlist (`^[A-Za-z0-9\s\-\(\)/,+%]{2,60}$`), never receives patient values/ranges, and filters responses against URLs or second-person/diagnostic phrasing.
-- **Honest Scope:** Structured schemas and prompt rules reduce risk, but do **not** guarantee immunity from all prompt injections or clinical safety—which is why human verification and deterministic Python analysis remain mandatory.
+- **Honest Scope:** Structured schemas and prompt rules reduce risk, but do **not** guarantee immunity from all prompt injections or clinical safety - which is why human verification and deterministic Python analysis remain mandatory.
 
 ---
 
@@ -233,37 +232,17 @@ Open `http://127.0.0.1:5000` (or your configured `PORT`) in your browser. Run te
 
 ---
 
-## 11. Google Cloud Run Deployment
+## 11. Vercel Deployment
 
-The repository includes [`Dockerfile`](Dockerfile), [`.dockerignore`](.dockerignore), and [`.gcloudignore`](.gcloudignore) configured to bind Gunicorn to `0.0.0.0:$PORT` with `FLASK_ENV=production` (debug mode disabled).
+ReportSaathi AI is deployed on Vercel's native Python Flask runtime at **[https://reportsaathi-ai.vercel.app](https://reportsaathi-ai.vercel.app)**.
 
-1. **Enable required APIs and store `GEMINI_API_KEY` in Secret Manager** (pass via stdin or a local file rather than shell arguments to keep shell history clean):
-   ```bash
-   gcloud services enable run.googleapis.com cloudbuild.googleapis.com secretmanager.googleapis.com
-   gcloud secrets create GEMINI_API_KEY --replication-policy="automatic"
-   # Paste your key, press Enter, then Ctrl+D (do not commit or echo keys in scripts):
-   gcloud secrets versions add GEMINI_API_KEY --data-file=-
-   ```
-2. **Grant Secret Manager access** to the Cloud Run runtime service account (`PROJECT_NUMBER-compute@developer.gserviceaccount.com`):
-   ```bash
-   gcloud secrets add-iam-policy-binding GEMINI_API_KEY \
-     --member="serviceAccount:PROJECT_NUMBER-compute@developer.gserviceaccount.com" \
-     --role="roles/secretmanager.secretAccessor"
-   ```
-3. **Deploy to Cloud Run:**
-   ```bash
-   gcloud run deploy reportsaathi-ai \
-     --source . \
-     --region asia-south1 \
-     --allow-unauthenticated \
-     --memory 512Mi \
-     --cpu 1 \
-     --timeout 60 \
-     --max-instances 3 \
-     --set-env-vars FLASK_ENV=production,GEMINI_MODEL=gemini-3.5-flash-lite \
-     --set-secrets GEMINI_API_KEY=GEMINI_API_KEY:latest
-   ```
-4. **Verify health:** Visit `<CLOUD_RUN_URL>/health` and confirm `{"status": "ok", "gemini_configured": true}`.
+1. **Configuration:** [`vercel.json`](vercel.json) sets `maxDuration: 60` on [`app.py`](app.py) for Gemini extraction calls, and [`.vercelignore`](.vercelignore) excludes `.venv/`, `.env`, `tests/`, and `docs/` from the serverless bundle.
+2. **Serverless Payload Limit:** Uploads are capped at **4 MB** in both [`app.py`](app.py) and [`static/script.js`](static/script.js) to remain safely below Vercel's 4.5 MB request body limit (accounting for multipart overhead).
+3. **Environment Variables:** Configured in the Vercel Dashboard (**Settings → Environment Variables**) without committing secrets:
+   - `GEMINI_API_KEY` (encrypted secret)
+   - `GEMINI_MODEL` = `gemini-3.5-flash-lite`
+   - `FLASK_ENV` = `production`
+4. **Verify Health:** `GET https://reportsaathi-ai.vercel.app/health` returns `{"gemini_configured": true, "service": "ReportSaathi AI", "status": "ok"}`.
 
 ---
 
@@ -272,26 +251,29 @@ The repository includes [`Dockerfile`](Dockerfile), [`.dockerignore`](.dockerign
 <details open>
 <summary><strong>Automated Test Suite: 49 Passed, 0 Failed, 0 Skipped (<code>pytest -v</code>)</strong></summary>
 
-- **Unit Tests ([`tests/test_analyzer.py`](tests/test_analyzer.py)) — 27 passed:**
-  - Range boundaries (`70` in `70-100`, `200` in `<200`, `<=200`, `>40`, `>=40`, `Up to 5.0`, Unicode en-dash `70–100`).
+- **Unit Tests ([`tests/test_analyzer.py`](tests/test_analyzer.py)) - 27 passed:**
+  - Range boundaries (`70` in `70-100`, `200` in `<200`, `<=200`, `>40`, `>=40`, `Up to 5.0`, Unicode en-dash `70 - 100`).
   - Indian (`2,50,000`), Western (`7,500`), and decimal-comma (`4,8`) number parsing, plus conflicting comma-style rejection.
   - Unit normalization (`/cumm` vs `/µL`), scale separation (`250000 /cumm` vs `150-450 10^3/µL`), invalid unit rejection (`g/bl` for Hemoglobin), missing/sex-specific ranges, alias lookup, and factual summary generation.
-- **Integration & Security Tests ([`tests/test_safety.py`](tests/test_safety.py)) — 22 passed (mocked Gemini):**
+- **Integration & Security Tests ([`tests/test_safety.py`](tests/test_safety.py)) - 22 passed (mocked Gemini):**
   - `GET /`, `GET /health`, `GET /api/sample` (all 4 fictional samples), `POST /api/analyze` manual workflow, verification gate, XSS/prompt-injection handling, `POST /api/extract` consent/signature/5 MB checks, mocked PDF/PNG/JPEG pipeline, 429 error handling, 1-retry on transient 503, malformed JSON/empty AI responses, rate limiter, and unknown-test safety filter.
 
 </details>
 
-### Live Gemini API Smoke Tests (`gemini-3.5-flash-lite` on `http://127.0.0.1:5050`)
+### Live Production Verification (`https://reportsaathi-ai.vercel.app`)
 
-| Test Asset | Endpoint | HTTP Status | Observed Output |
+| Test Case | Endpoint | HTTP Status | Observed Output |
 |---|---|---|---|
-| [`samples/fictional_report.pdf`](samples/fictional_report.pdf) | `POST /api/extract` → `/api/analyze` | `200 OK` | Extracted `Hemoglobin 10.5 g/dL (12.0-15.5)` → `Below range` |
-| [`samples/fictional_report_table.png`](samples/fictional_report_table.png) | `POST /api/extract` → `/api/analyze` | `200 OK` | Extracted 3 rows (`Hemoglobin`, `WBC`, `Fasting Glucose`) → `1 within, 1 below, 1 above` |
-| [`samples/fictional_report.png`](samples/fictional_report.png) (blank 10×10 PNG) | `POST /api/extract` | `200 OK` | Returned `{"tests": []}` without hallucinating rows |
+| Homepage & static assets | `GET /`, `/static/style.css`, `/static/script.js` | `200 OK` | Rendered UI; zero `AIza` keys in HTML |
+| Health check | `GET /health` | `200 OK` | `{"gemini_configured": true, "status": "ok"}` |
+| Sample & deterministic analysis | `GET /api/sample` → `POST /api/analyze` | `200 OK` | 6 tests → `4 within, 1 below, 1 above` |
+| Live Gemini PDF extraction | `POST /api/extract` ([`fictional_report.pdf`](samples/fictional_report.pdf)) → `/api/analyze` | `200 OK` | `Hemoglobin 10.5 g/dL (12.0-15.5)` → `Below range` |
+| Live Gemini PNG extraction | `POST /api/extract` ([`fictional_report_table.png`](samples/fictional_report_table.png)) | `200 OK` | Extracted all 3 rows (`Hemoglobin`, `WBC`, `Fasting Glucose`) |
+| Invalid file signature | `POST /api/extract` (`MZ_FAKE_EXE`) | `400 Bad Request` | Rejected with friendly error message |
 
 ---
 
-## PromptWars Evaluation Criteria — Implementation & Evidence
+## PromptWars Evaluation Criteria - Implementation & Evidence
 
 | Official Evaluation Criterion | Implemented Solution | Evidence / Source File | Validation Method | Known Limitations |
 |---|---|---|---|---|
@@ -315,7 +297,7 @@ The repository includes [`Dockerfile`](Dockerfile), [`.dockerignore`](.dockerign
 
 ## 14. Assumptions, Limitations & Future Roadmap
 
-- **Current Limitations:** Sex-specific/tiered ranges (`M:13-17, F:12-15`) and cross-scale unit conversions (`/cumm` vs `10^3/µL`) intentionally return `Couldn't compare`; built-in dictionary covers 15 common lab tests; demo-only fictional data restriction.
+- **Current Limitations:** Sex-specific/tiered ranges (`M:13-17, F:12-15`) and cross-scale unit conversions (`/cumm` vs `10^3/µL`) intentionally return `Couldn't compare`; built-in dictionary covers 15 common lab tests; uploads are capped at 4 MB for Vercel serverless payload limits; in-memory rate limiting resets per serverless instance; demo-only fictional data restriction.
 - **Future Roadmap (Not Yet Implemented):** Optional user-selected sex/age context for multi-tier ranges, expanded multi-panel test dictionary, and automated Playwright/axe-core accessibility tests in CI.
 
 ---
@@ -324,5 +306,5 @@ The repository includes [`Dockerfile`](Dockerfile), [`.dockerignore`](.dockerign
 
 - **Developer:** Misari Vadalia
 - **Degree:** B.Tech Computer Science and Engineering
-- **Event:** Solo participant — PromptWars × 7Blocks
+- **Event:** Solo participant - PromptWars × 7Blocks
 - **GitHub:** [https://github.com/Misari-Vadalia-13](https://github.com/Misari-Vadalia-13)
