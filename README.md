@@ -1,218 +1,328 @@
-# ReportSaathi AI
+<div align="center">
 
-> **Understand your report. Ask better questions.**
+<img src="docs/banner.svg" alt="ReportSaathi AI — Understand your report. Ask better questions." width="100%" />
 
-**Challenge Vertical:** Healthcare / Patient Medical Report Literacy (**PromptWars × 7Blocks**)
+<h3>Understand your report. Ask better questions.</h3>
 
-ReportSaathi AI is a privacy-conscious, AI-assisted medical report literacy prototype. It combines multimodal AI document extraction with deterministic Python range analysis and authoritative educational explanations-helping patients, caregivers, and elderly users understand lab reports without making clinical decisions.
+<p>
+  A privacy-conscious, AI-assisted medical report literacy prototype combining multimodal Gemini extraction with deterministic Python range analysis.<br/>
+  Built for patients, caregivers, and elderly users to understand lab reports without making clinical decisions.
+</p>
 
-> **Disclaimer:** ReportSaathi AI is an educational demonstration and does not provide medical diagnoses, prescriptions, treatment recommendations, or clinical decisions. Please discuss your results with a qualified healthcare professional.
+<p>
+  <img src="https://img.shields.io/badge/Python-3.13-0E7490?style=flat-square&logo=python&logoColor=white" alt="Python 3.13" />
+  <img src="https://img.shields.io/badge/Flask-3.1-0B3C49?style=flat-square&logo=flask&logoColor=white" alt="Flask 3.1" />
+  <img src="https://img.shields.io/badge/Gemini-3.5_Flash--Lite-0E7490?style=flat-square&logo=google&logoColor=white" alt="Gemini 3.5 Flash-Lite" />
+  <img src="https://img.shields.io/badge/JavaScript-Vanilla-0B3C49?style=flat-square&logo=javascript&logoColor=white" alt="Vanilla JavaScript" />
+  <img src="https://img.shields.io/badge/Cloud_Run-Ready-0E7490?style=flat-square&logo=googlecloud&logoColor=white" alt="Google Cloud Run Ready" />
+  <img src="https://img.shields.io/badge/Tests-49_Passed-14533B?style=flat-square" alt="49 Tests Passed" />
+  <img src="https://img.shields.io/badge/Hackathon-PromptWars_%C3%97_7Blocks-1E407A?style=flat-square" alt="PromptWars x 7Blocks" />
+</p>
+
+<p>
+  <a href="https://github.com/Misari-Vadalia-13/ReportSaathi-AI">GitHub Repository</a> &bull;
+  <a href="#-application-screenshots">Screenshots</a> &bull;
+  <a href="#-system-architecture">Architecture</a> &bull;
+  <a href="#-installation-and-quick-start">Quick Start</a> &bull;
+  <a href="#-testing-and-quality-assurance">Test Report</a> &bull;
+  <a href="#promptwars-evaluation-criteria--implementation--evidence">Evaluation Mapping</a>
+</p>
+
+</div>
+
+> **Educational Demo Disclaimer:** ReportSaathi AI is an educational hackathon prototype for fictional reports only. It does **not** provide medical diagnoses, prescriptions, treatment recommendations, or clinical decisions. Always discuss real laboratory results with a qualified healthcare professional.
 
 ---
 
-## 1. Problem Statement
+## 1. Problem & Solution
 
-Medical laboratory reports are filled with abbreviations (`TLC`, `MCV`, `Hb`), varied measurement units (`/cumm`, `10^3/µL`, `lakhs/cumm`), and reference ranges that patients often find confusing. ReportSaathi AI bridges this gap by translating report rows into plain English and generating neutral questions patients can ask their doctors.
+Laboratory reports are written for clinicians—packed with abbreviations (`TLC`, `MCV`, `Hb`), inconsistent units (`/cumm`, `10^3/µL`, `lakhs/cumm`), regional number formatting (`2,50,000` vs `7,500`), and printed reference ranges that patients struggle to interpret.
+
+**ReportSaathi AI** solves this by separating **document transcription** (multimodal AI) from **numerical comparison and patient safety** (deterministic Python):
+
+| Aspect | Unrestricted AI Chatbot | ReportSaathi AI (Hybrid Architecture) |
+|---|---|---|
+| **Numerical comparison** | Probabilistic text generation | Deterministic Python parser ([`analyzer.py`](analyzer.py)) |
+| **Reference ranges** | May substitute generic web ranges | Uses **only** the verified range printed on the report |
+| **Unit & scale safety** | May confuse `/cumm` vs `10^3/µL` | Enforces strict scale separation; returns `Couldn't compare` if mismatched |
+| **Human oversight** | None before output | Mandatory side-by-side verification screen before analysis |
+| **AI downtime / offline** | Completely unusable | Full manual-entry and sample-report workflow works offline |
+| **Clinical boundaries** | Can drift into advice or diagnoses | Fixed neutral doctor-question templates; zero diagnosis generation |
 
 ---
 
-## 2. Solution Overview & Architecture
+## 2. Key Features
 
-ReportSaathi AI is **not a Gemini wrapper**. AI is strictly scoped to transcribing untrusted document text into structured JSON, while all numerical comparisons, summaries, and medical safety guardrails are handled deterministically in Python:
+- **Multimodal PDF & Image Extraction:** Accepts PDF, PNG, and JPEG uploads (up to 5 MB) with preliminary file-signature validation.
+- **Structured Gemini JSON Output:** Uses `google-genai` `response_schema` to transcribe only printed test rows without prose.
+- **Human-in-the-Loop Verification:** Displays the original document beside an editable table; editing any cell automatically resets verification.
+- **Deterministic Reference Range Analysis:** Evaluates intervals (`70-100`, `70 to 100`), Unicode dashes, inequalities (`<200`, `<=200`, `>40`, `>=40`), and `Up to 5.0`.
+- **Indian & Western Number Grouping:** Supports `2,50,000` (Indian), `7,500` (Western), and `4,8` (decimal-comma) while rejecting conflicting notations.
+- **Medical Unit & Scale Validation:** Normalizes equivalent count units (`/cumm`, `/µL`, `cells/µL`) without cross-scale conversion, and rejects invalid test units (e.g., `g/bl` for Hemoglobin).
+- **Plain-English Explanations:** Covers 15 common tests in [`knowledge.py`](knowledge.py) with MedlinePlus educational links.
+- **Neutral Doctor Questions:** Fixed, non-diagnostic discussion prompts tailored to the report's computed summary counts.
+- **Privacy & Deletion Controls:** Prominent demo warning, explicit consent checkbox, no persistent storage, and **Delete My Data** with `AbortController` + object-URL revocation.
+- **Manual-Entry Fallback & Fictional Samples:** Works completely offline without Gemini via manual entry or 4 built-in fictional sample reports.
+- **Responsive & Accessible UI:** Keyboard navigation, `:focus-visible` outlines, `aria-label` / `aria-expanded` / `aria-live` attributes, and status icons (`✓`, `↓`, `↑`, `?`) paired with text.
 
+---
+
+## 3. Application Screenshots
+
+All screenshots below were captured from the live application running on `http://127.0.0.1:5050` using fictional report data.
+
+| 1. Upload & Privacy Consent | 2. Side-by-Side Verification |
+|---|---|
+| <img src="docs/screenshots/01_upload.png" alt="ReportSaathi AI Upload screen showing drag-and-drop upload, privacy notice, consent checkbox, sample report button, and manual entry" width="100%" /> | <img src="docs/screenshots/02_verify.png" alt="ReportSaathi AI Verification screen with editable test table, add/remove row controls, and verification checkbox" width="100%" /> |
+
+| 3. Results Summary Dashboard | 4. Expandable Explanations & Doctor Questions |
+|---|---|
+| <img src="docs/screenshots/03_results_dashboard.png" alt="ReportSaathi AI Results dashboard showing 4 summary cards, factual summary, and status icons" width="100%" /> | <img src="docs/screenshots/04_explanations_questions.png" alt="Expanded test explanation with MedlinePlus source link, comparison meaning, and neutral doctor questions" width="100%" /> |
+
+<details>
+<summary><strong>5. Mobile Responsive Interface (390×844 viewport)</strong></summary>
+<br/>
+<p align="center">
+  <img src="docs/screenshots/05_mobile_responsive.png" alt="ReportSaathi AI responsive mobile view showing stacked summary cards and readable results" width="360" />
+</p>
+</details>
+
+---
+
+## 4. System Architecture
+
+ReportSaathi AI is **more than a Gemini wrapper**: Gemini is restricted strictly to untrusted-document transcription, while all numerical comparisons, unit/scale checks, summaries, and medical safety guardrails execute deterministically in Python.
+
+```mermaid
+flowchart LR
+    U([Patient / Caregiver]) --> Choice{Input Mode}
+    Choice -->|PDF / PNG / JPEG + Consent| Val[Server Validation<br/>5 MB + Magic Bytes + Rate Limit]
+    Choice -->|Manual Entry / Sample| Verify
+    Val -->|Success| AI["Gemini API Extraction<br/>(Untrusted Data -> Structured JSON)"]
+    Val -->|Invalid File| Err[Friendly Error + Manual Fallback]
+    AI -->|API Failure / 429 / 503| Err
+    Err --> Choice
+    AI -->|Extracted Rows| Verify[Human Verification Screen<br/>Editable Table + Flagged Fields]
+    Verify -->|Confirmed| Det["Deterministic Python Analyzer<br/>(Range Math + Unit/Scale Rules)"]
+    Det --> KB["Medical Knowledge Engine<br/>(15 Tests + MedlinePlus + Neutral Questions)"]
+    KB --> Dash[Results Dashboard<br/>Summary Cards + Print + Delete My Data]
+
+    style AI fill:#EEF0FB,stroke:#0E7490,color:#0B3C49
+    style Det fill:#E3F4EC,stroke:#14533B,color:#14533B
+    style KB fill:#E3F4EC,stroke:#14533B,color:#14533B
 ```
-Upload (PDF/PNG/JPEG) or Manual Entry
-        │
-        ▼
-Validation (5 MB limit, file signature, explicit consent)
-        │
-        ▼
-Gemini API Extraction (structured JSON, untrusted-data isolation)
-        │
-        ▼
-Human Verification Screen (side-by-side preview + editable table)
-        │
-        ▼
-Deterministic Python Analyzer (range parsing, unit/scale checks)
-        │
-        ▼
-Medical Knowledge Lookup (15 common tests + MedlinePlus links)
-        │
-        ▼
-Results Dashboard (summary cards, explanations, doctor questions, Delete My Data)
-```
 
 ---
 
-## 3. Technology Stack
+## 5. Technical Innovation
 
-- **Frontend:** HTML5, CSS3, Vanilla JavaScript (single-page 3-screen flow, no external frameworks)
-- **Backend:** Python 3.13, Flask
-- **AI Extraction:** Google Gen AI Python SDK (`google-genai`) + Gemini API (`client.models.generate_content`)
-- **Testing:** `pytest`
-- **Deployment:** Gunicorn + Google Cloud Run
+- **Separation of Transcription from Decisions:** Gemini never computes `Within range` / `Below range` / `Above range` or clinical verdicts.
+- **Conservative Range & Format Parsing:** Handles `70-100`, `70 to 100`, `<200`, `<=200`, `>40`, `>=40`, `Up to 5.0`, Unicode dashes, Indian grouping (`2,50,000`), Western grouping (`7,500`), and decimal-comma (`4,8`). Conflicting notations return `Couldn't compare`.
+- **Unit & Scale Safety:** Recognizes `/cumm`, `/µL`, and `cells/µL` as equivalent count units, while refusing to confuse `250000 /cumm` with `150-450 10^3/µL`. Invalid test units (e.g., `g/bl` for Hemoglobin) are flagged as `Couldn't compare`.
+- **Explicit Uncertainty:** Missing ranges, non-numeric results (`Positive`), and sex-specific/tiered ranges (`M:13-17, F:12-15`) transparently return `Couldn't compare` with a clear reason.
+- **Stale-Response Prevention:** Clicking **Delete My Data** aborts any active `fetch` via `AbortController` and increments a request token so late responses cannot repopulate cleared UI state.
 
 ---
 
-## 4. Project Structure
+## 6. Example Input & Output (Illustrative Fictional Data)
 
-```
+> **Note:** The example below illustrates expected system behavior on fictional values; actual automated and live API test results are reported in [Section 11](#-testing-and-quality-assurance). Numerical comparison status is **not** a medical diagnosis.
+
+| Test Name | Verified Value | Unit | Printed Reference Range | Deterministic Status |
+|---|---|---|---|---|
+| Hemoglobin | `10.5` | `g/dL` | `12.0-15.5` | `↓ Below range` |
+| Glucose | `118` | `mg/dL` | `70-100` | `↑ Above range` |
+| WBC | `7,500` | `/cumm` | `4,000-11,000` | `✓ Within range` |
+| Triglycerides | `140` | `mg/dL` | *(Missing)* | `? Couldn't compare` |
+
+- **Python-Computed Summary:** *"This report contains 4 tests. 1 within the supplied reference ranges, 1 below, 1 above, and 1 could not be compared."*
+- **Sample Neutral Doctor Questions:**
+  - *"What do these results mean for me in the context of my overall health?"*
+  - *"What factors could explain values outside the printed reference ranges, and should any be rechecked?"*
+  - *"What reference range applies to the measurements that could not be compared automatically?"*
+
+---
+
+## 7. Technology Stack
+
+| Component | Technology | Architectural Role |
+|---|---|---|
+| **Backend Web Server** | Python 3.13 + Flask 3.1 | Serves SPA and REST endpoints (`/`, `/health`, `/api/extract`, `/api/analyze`, `/api/sample`) |
+| **WSGI Production Server** | Gunicorn 27.0 | Serves Flask in Google Cloud Run container bound to `0.0.0.0:$PORT` |
+| **AI Extraction** | Google Gen AI SDK (`google-genai 3.9`) + `gemini-3.5-flash-lite` | Structured JSON transcription of PDF/PNG/JPEG lab reports |
+| **Frontend UI** | HTML5, CSS3, Vanilla JavaScript | Accessible 3-screen SPA with safe `textContent`/`input.value` DOM rendering |
+| **Testing** | `pytest 9.2` | Automated unit, integration, security, and mocked-failure test suite |
+
+---
+
+## 8. Project Structure
+
+```text
 ReportSaathi-AI/
-├── app.py                  # Flask server & API routes (/, /health, /api/extract, /api/analyze, /api/sample)
-├── analyzer.py             # Deterministic range parser, unit normalizer & summary builder
-├── knowledge.py            # 15-test educational dictionary (MedlinePlus) & neutral doctor questions
-├── ai_service.py           # Gemini structured JSON extraction & strict validation
-├── requirements.txt
-├── Procfile                # web: gunicorn app:app
-├── .env.example
-├── .gitignore
+├── app.py                  # Flask routes, upload validation, rate limiting, and analysis orchestration
+├── analyzer.py             # Deterministic range parser, number/unit normalizer, and summary builder
+├── knowledge.py            # 15-test MedlinePlus dictionary, alias index, and neutral doctor questions
+├── ai_service.py           # Gemini structured JSON extraction, 503 retry, and unknown-test safety filter
 ├── prompts/
-│   ├── extraction.txt      # Untrusted-data-safe extraction prompt
-│   └── definition.txt      # Optional unknown-test educational fallback prompt
+│   ├── extraction.txt      # Untrusted-data isolation & transcription-only system prompt
+│   └── definition.txt      # Strictly constrained educational fallback prompt for unknown tests
 ├── templates/
 │   └── index.html          # 3-screen SPA (Upload → Verify → Understand)
 ├── static/
-│   ├── style.css           # Calm healthcare palette & responsive layout
-│   └── script.js           # Safe DOM rendering (textContent/value), abort & deletion controls
-├── samples/                # 4 fictional test reports (clean, blurry, missing ranges, prompt injection)
-└── tests/
-    ├── test_analyzer.py    # 26 deterministic parser & knowledge unit tests
-    └── test_safety.py      # 16 Flask API, security, and Gemini-failure integration tests
+│   ├── style.css           # Calm healthcare palette, responsive grid, focus-visible & print styles
+│   └── script.js           # Safe DOM rendering, preview lifecycle, verification reset, and deletion
+├── samples/                # Fictional JSON, PDF, and PNG test reports
+├── tests/
+│   ├── test_analyzer.py    # 27 deterministic range-parser and knowledge unit tests
+│   └── test_safety.py      # 22 Flask API, security, and mocked Gemini integration tests
+├── docs/
+│   ├── banner.svg          # Original SVG project banner
+│   └── screenshots/        # Compressed application screenshots
+├── Dockerfile              # Cloud Run container build (python:3.13-slim + Gunicorn)
+├── Procfile                # WSGI entrypoint (web: gunicorn app:app)
+├── requirements.txt        # Pinned minimum Python dependencies
+├── .env.example            # Environment variable template (no real keys)
+├── .dockerignore           # Excludes local env/cache/tests from Docker context
+├── .gcloudignore           # Excludes local env/cache from Cloud Build uploads
+└── .gitignore              # Excludes .env, .venv, __pycache__, and .pytest_cache from Git
 ```
 
 ---
 
-## 5. Installation & Running Locally
+## 9. Prompt Engineering Strategy
 
-### Prerequisites
-- Python 3.11+ (tested on Python 3.13.7)
+- **Role & Task Isolation:** [`prompts/extraction.txt`](prompts/extraction.txt) restricts Gemini to transcribing printed laboratory rows into JSON and instructs it to ignore any commands embedded inside uploaded documents.
+- **Structured JSON Schema:** Uses `response_mime_type="application/json"` with Pydantic `ExtractionResponseSchema` in [`ai_service.py`](ai_service.py).
+- **Missing-Value Preservation:** Instructs the model to return `null` for unreadable/missing fields rather than guessing, and server-side validation independently flags incomplete rows regardless of the AI's `review_required` flag.
+- **Optional Unknown-Test Fallback:** [`prompts/definition.txt`](prompts/definition.txt) is only called when a test name is absent from [`knowledge.py`](knowledge.py), passes a strict regex allowlist (`^[A-Za-z0-9\s\-\(\)/,+%]{2,60}$`), never receives patient values/ranges, and filters responses against URLs or second-person/diagnostic phrasing.
+- **Honest Scope:** Structured schemas and prompt rules reduce risk, but do **not** guarantee immunity from all prompt injections or clinical safety—which is why human verification and deterministic Python analysis remain mandatory.
 
-### Setup (Windows PowerShell)
+---
+
+## 10. Installation and Quick Start
+
+> **Offline Note:** **Enter values manually** and **Try fictional sample report** work completely offline without a `GEMINI_API_KEY`.
+
+### Windows PowerShell
 
 ```powershell
-# 1. Create and activate virtual environment
+git clone https://github.com/Misari-Vadalia-13/ReportSaathi-AI.git
+cd ReportSaathi-AI
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-
-# 2. Install dependencies
 pip install -r requirements.txt
-
-# 3. Configure environment variables
 copy .env.example .env
-# Edit .env and add your GEMINI_API_KEY
+# Optional for PDF/image AI extraction: add GEMINI_API_KEY in .env
+python app.py
 ```
 
-### Environment Variables
-
-| Variable | Purpose | Default |
-|---|---|---|
-| `GEMINI_API_KEY` | Google Gemini API key (optional for manual/sample mode) | *(unset)* |
-| `GEMINI_MODEL` | Gemini model ID for extraction | `gemini-3.8-flash` |
-| `FLASK_ENV` | Set `development` locally, `production` when deployed | `production` |
-| `PORT` | Port for Flask/Gunicorn | `5000` |
-
-### Run Locally
-
-```powershell
-.\.venv\Scripts\python.exe app.py
-```
-
-Open `http://127.0.0.1:5000` in your browser. Even without `GEMINI_API_KEY`, **Manual Entry** and **Try fictional sample report** work completely offline.
-
----
-
-## 6. Deployment Instructions (Google Cloud Run)
-
-1. Push this repository to a **public GitHub repository** on a single branch (`.env`, `.venv/`, `__pycache__/`, and `.pytest_cache/` are excluded via `.gitignore`, keeping the repo ~0.11 MB, well under 10 MB).
-2. Ensure [Dockerfile](Dockerfile), [.dockerignore](.dockerignore), [.gcloudignore](.gcloudignore), and [Procfile](Procfile) are present.
-3. Store `GEMINI_API_KEY` in Google Cloud Secret Manager and deploy to **Google Cloud Run** (reads `PORT` automatically and sets resource limits/timeouts):
+### Linux / macOS
 
 ```bash
-# 1. Store API key in Secret Manager (once)
-gcloud secrets create GEMINI_API_KEY --replication-policy="automatic"
-printf "%s" "YOUR_GEMINI_API_KEY" | gcloud secrets versions add GEMINI_API_KEY --data-file=-
-
-# 2. Deploy to Cloud Run
-gcloud run deploy reportsaathi-ai \
-  --source . \
-  --region asia-south1 \
-  --allow-unauthenticated \
-  --memory 512Mi \
-  --cpu 1 \
-  --timeout 60 \
-  --max-instances 3 \
-  --set-env-vars FLASK_ENV=production,GEMINI_MODEL=gemini-3.5-flash-lite \
-  --set-secrets GEMINI_API_KEY=GEMINI_API_KEY:latest
+git clone https://github.com/Misari-Vadalia-13/ReportSaathi-AI.git
+cd ReportSaathi-AI
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env
+# Optional for PDF/image AI extraction: add GEMINI_API_KEY in .env
+python app.py
 ```
 
-4. Verify the deployed service URL by visiting `<CLOUD_RUN_URL>/health` (should return `{"status": "ok", ...}`).
+Open `http://127.0.0.1:5000` (or your configured `PORT`) in your browser. Run tests anytime with `pytest -v`.
 
 ---
 
-## 7. Prompt Engineering Strategy
+## 11. Google Cloud Run Deployment
 
-- **Role & Task Isolation:** `prompts/extraction.txt` instructs Gemini to act strictly as a transcription tool and treat all document text as untrusted data, ignoring any embedded commands or prompt injections.
-- **Structured Schema Output:** Uses `response_mime_type="application/json"` with a Pydantic `ExtractionResponseSchema` so the model cannot return free-form prose or clinical advice.
-- **Server-Side Verification:** `ai_service.py` independently flags missing, non-numeric, or unparseable fields regardless of the AI's `review_required` flag.
-- **Optional Unknown-Test Fallback:** `prompts/definition.txt` is gated by a strict character allowlist, rejects suspicious strings, never receives patient values/ranges, and validates outputs against unsafe medical/second-person phrasing.
+The repository includes [`Dockerfile`](Dockerfile), [`.dockerignore`](.dockerignore), and [`.gcloudignore`](.gcloudignore) configured to bind Gunicorn to `0.0.0.0:$PORT` with `FLASK_ENV=production` (debug mode disabled).
 
----
-
-## 8. Medical Safety & Privacy
-
-- **No Clinical Decisions:** Never diagnoses diseases, prescribes medicines, recommends treatments, or claims within-range values prove good health.
-- **No Generic Range Substitution:** Comparisons only use the reference range printed on the report or verified by the user.
-- **Privacy Controls:**
-  - Prominent demo warning before upload.
-  - Explicit consent checkbox required before sending files to Gemini.
-  - No permanent disk storage, no database, no logging of report contents or API keys.
-  - **Delete My Data** clears all browser/app state, revokes `URL.createObjectURL()` previews, aborts in-flight requests, and prevents late responses from restoring deleted data (while noting it cannot guarantee deletion of data already transmitted to Google).
-- **XSS Prevention:** All untrusted text is rendered exclusively via `textContent` and `input.value`- never `innerHTML`.
-
----
-
-## 9. Actual Test Results
-
-Ran `.\.venv\Scripts\python.exe -m pytest -v` on Python 3.13.7:
-
-- **`tests/test_analyzer.py`:** 27 passed (standard/unicode dashes, `to`, `<`, `<=`, `>`, `>=`, `Up to`, Western `7,500` and Indian `2,50,000` grouping, decimal-comma `4,8`, conflicting comma styles, equivalent count units `/cumm` vs `/µL`, scale separation `lakhs/cumm` vs `10^3/µL`, invalid test unit rejection such as `g/bl` for Hemoglobin, sex-specific/missing/non-numeric ranges, alias normalization, factual summary).
-- **`tests/test_safety.py`:** 22 passed (Flask `/`, `/health`, `/api/sample` for all 4 fictional samples, `/api/analyze` manual workflow, verification gate, XSS/prompt-injection payload handling, `/api/extract` consent/signature/5 MB limit, mocked PDF/PNG/JPEG extraction-to-analysis pipeline, mocked Gemini 429 failure, 1-retry on transient 503, malformed JSON & empty AI responses, rate limiter, and unknown-test prompt-injection/unsafe-output rejection).
-- **Total automated tests:** **49 passed, 0 failed**.
-- **Live Gemini API smoke tests (`http://127.0.0.1:5050` with `gemini-3.5-flash-lite`):**
-  - `POST /api/extract` on `samples/fictional_report.pdf`: **200 OK** - extracted `[{'name': 'Hemoglobin', 'value': '10.5', 'unit': 'g/dL', 'reference_range': '12.0-15.5', 'review_required': False}]`.
-  - `POST /api/analyze` on extracted row: **200 OK** - `"This report contains 1 test. 0 within the supplied reference ranges, 1 below, 0 above, and 0 could not be compared."` (`Below range`).
-  - `POST /api/extract` on `samples/fictional_report.png`: **200 OK** - returned `{'tests': []}` (blank placeholder image without hallucination).
+1. **Enable required APIs and store `GEMINI_API_KEY` in Secret Manager** (pass via stdin or a local file rather than shell arguments to keep shell history clean):
+   ```bash
+   gcloud services enable run.googleapis.com cloudbuild.googleapis.com secretmanager.googleapis.com
+   gcloud secrets create GEMINI_API_KEY --replication-policy="automatic"
+   # Paste your key, press Enter, then Ctrl+D (do not commit or echo keys in scripts):
+   gcloud secrets versions add GEMINI_API_KEY --data-file=-
+   ```
+2. **Grant Secret Manager access** to the Cloud Run runtime service account (`PROJECT_NUMBER-compute@developer.gserviceaccount.com`):
+   ```bash
+   gcloud secrets add-iam-policy-binding GEMINI_API_KEY \
+     --member="serviceAccount:PROJECT_NUMBER-compute@developer.gserviceaccount.com" \
+     --role="roles/secretmanager.secretAccessor"
+   ```
+3. **Deploy to Cloud Run:**
+   ```bash
+   gcloud run deploy reportsaathi-ai \
+     --source . \
+     --region asia-south1 \
+     --allow-unauthenticated \
+     --memory 512Mi \
+     --cpu 1 \
+     --timeout 60 \
+     --max-instances 3 \
+     --set-env-vars FLASK_ENV=production,GEMINI_MODEL=gemini-3.5-flash-lite \
+     --set-secrets GEMINI_API_KEY=GEMINI_API_KEY:latest
+   ```
+4. **Verify health:** Visit `<CLOUD_RUN_URL>/health` and confirm `{"status": "ok", "gemini_configured": true}`.
 
 ---
 
-## 9.1 Evaluation Criteria Mapping
+## 12. Testing and Quality Assurance
 
-| Evaluation Criterion | Implementation Evidence |
-|---|---|
-| **Code Quality** | Modular files (`app.py`, `analyzer.py`, `knowledge.py`, `ai_service.py`), docstrings, clean `pip check` |
-| **Security** | `.env` in `.gitignore`, 5 MB & file-signature checks, consent gate, prompt-injection isolation, `textContent`-only DOM rendering, `Delete My Data` + `AbortController`, per-IP rate limit, production `debug=False` |
-| **Efficiency** | Deterministic Python range analysis & summary (no AI needed for math), `@lru_cache` on prompts, 30s Gemini HTTP timeout + 1-retry on 503 |
-| **Testing** | 49/49 automated `pytest` tests + live Gemini PDF & PNG smoke tests |
-| **Accessibility** | Semantic landmarks, `aria-live="polite"`, `aria-label` on inputs, `aria-expanded` on details, `:focus-visible` outlines, status icons (`✓`, `↓`, `↑`, `?`) + text, responsive CSS |
-| **Problem Statement Alignment** | PDF/PNG/JPEG/manual input, 15-test MedlinePlus dictionary, deterministic range comparison, neutral doctor questions, privacy notice & disclaimer |
+<details open>
+<summary><strong>Automated Test Suite: 49 Passed, 0 Failed, 0 Skipped (<code>pytest -v</code>)</strong></summary>
+
+- **Unit Tests ([`tests/test_analyzer.py`](tests/test_analyzer.py)) — 27 passed:**
+  - Range boundaries (`70` in `70-100`, `200` in `<200`, `<=200`, `>40`, `>=40`, `Up to 5.0`, Unicode en-dash `70–100`).
+  - Indian (`2,50,000`), Western (`7,500`), and decimal-comma (`4,8`) number parsing, plus conflicting comma-style rejection.
+  - Unit normalization (`/cumm` vs `/µL`), scale separation (`250000 /cumm` vs `150-450 10^3/µL`), invalid unit rejection (`g/bl` for Hemoglobin), missing/sex-specific ranges, alias lookup, and factual summary generation.
+- **Integration & Security Tests ([`tests/test_safety.py`](tests/test_safety.py)) — 22 passed (mocked Gemini):**
+  - `GET /`, `GET /health`, `GET /api/sample` (all 4 fictional samples), `POST /api/analyze` manual workflow, verification gate, XSS/prompt-injection handling, `POST /api/extract` consent/signature/5 MB checks, mocked PDF/PNG/JPEG pipeline, 429 error handling, 1-retry on transient 503, malformed JSON/empty AI responses, rate limiter, and unknown-test safety filter.
+
+</details>
+
+### Live Gemini API Smoke Tests (`gemini-3.5-flash-lite` on `http://127.0.0.1:5050`)
+
+| Test Asset | Endpoint | HTTP Status | Observed Output |
+|---|---|---|---|
+| [`samples/fictional_report.pdf`](samples/fictional_report.pdf) | `POST /api/extract` → `/api/analyze` | `200 OK` | Extracted `Hemoglobin 10.5 g/dL (12.0-15.5)` → `Below range` |
+| [`samples/fictional_report_table.png`](samples/fictional_report_table.png) | `POST /api/extract` → `/api/analyze` | `200 OK` | Extracted 3 rows (`Hemoglobin`, `WBC`, `Fasting Glucose`) → `1 within, 1 below, 1 above` |
+| [`samples/fictional_report.png`](samples/fictional_report.png) (blank 10×10 PNG) | `POST /api/extract` | `200 OK` | Returned `{"tests": []}` without hallucinating rows |
 
 ---
 
-## 10. Known Limitations
+## PromptWars Evaluation Criteria — Implementation & Evidence
 
-- Reference ranges with sex-specific or multi-tier categories (e.g., `M:13-17, F:12-15`) intentionally return `Couldn't compare` rather than guessing.
-- Cross-scale unit conversions (e.g., `/cumm` to `10^3/µL` or `mg/dL` to `mmol/L`) are not performed automatically.
-- Knowledge dictionary covers 15 common tests; unknown tests fall back to a strictly filtered educational definition (when Gemini is configured) or `Explanation unavailable.`
+| Official Evaluation Criterion | Implemented Solution | Evidence / Source File | Validation Method | Known Limitations |
+|---|---|---|---|---|
+| **Code Quality** | Modular separation of web routes, range math, medical dictionary, and AI extraction | [`app.py`](app.py), [`analyzer.py`](analyzer.py), [`knowledge.py`](knowledge.py), [`ai_service.py`](ai_service.py) | `pip check` + 49 `pytest` tests | Single-process Gunicorn config (`--workers 1`) |
+| **Security** | `.env` excluded, 5 MB & magic-byte checks, consent gate, prompt-injection isolation, `textContent`-only DOM, `Delete My Data` + `AbortController`, per-IP rate limit, `debug=False` | [`app.py`](app.py), [`ai_service.py`](ai_service.py), [`static/script.js`](static/script.js), [`prompts/extraction.txt`](prompts/extraction.txt), [`.gitignore`](.gitignore) | `tests/test_safety.py` + `Select-String` secret scan | In-memory rate limiter is per-instance; magic-byte check is preliminary |
+| **Efficiency** | Deterministic Python range/summary math, `@lru_cache` on prompts, 30s Gemini timeout + 1-retry on 503, lightweight vanilla frontend | [`analyzer.py`](analyzer.py), [`ai_service.py`](ai_service.py), [`static/style.css`](static/style.css) | 49 tests in `3.02s`; repo `< 1 MB` | External Gemini latency depends on API tier |
+| **Testing** | 27 deterministic unit tests + 22 mocked integration/safety tests + 3 live Gemini PDF/PNG smoke tests | [`tests/test_analyzer.py`](tests/test_analyzer.py), [`tests/test_safety.py`](tests/test_safety.py), [`samples/`](samples/) | `pytest -v` + live `POST /api/extract` | No automated browser UI runner (e.g., Playwright) in CI |
+| **Accessibility** | Semantic landmarks, `aria-live="polite"`, `aria-label` on inputs, `aria-expanded` on details, `:focus-visible`, responsive CSS, status icons (`✓`, `↓`, `↑`, `?`) + text | [`templates/index.html`](templates/index.html), [`static/style.css`](static/style.css), [`static/script.js`](static/script.js) | Manual inspection + mobile/desktop screenshot capture | No automated `axe-core` WCAG scan in CI |
+| **Problem Statement Alignment** | PDF/PNG/JPEG/manual input, 15-test MedlinePlus dictionary, deterministic range comparison, neutral doctor questions, privacy notice, disclaimer, print/PDF | [`templates/index.html`](templates/index.html), [`knowledge.py`](knowledge.py), [`analyzer.py`](analyzer.py) | End-to-end browser & API verification | Sex-specific/tiered ranges & cross-scale conversions return `Couldn't compare` |
 
 ---
 
-## 11. Jury Pitch & Demo Script (2 Minutes)
+## 13. Security, Privacy & Medical Safety
 
-1. **Hook (20s):** Patients get lab PDFs full of jargon and scary numbers. Chatbots hallucinate or give unsafe medical advice.
-2. **Screen 1 - Upload & Privacy (25s):** Show the calm UI, privacy notice, explicit consent gate, and click **Try fictional sample report** (or upload a fictional PDF).
-3. **Screen 2 - Human Verification (30s):** Show side-by-side preview + editable table. Edit a value to show the verification checkbox automatically resets -proving a human stays in the loop.
-4. **Screen 3 - Deterministic Results (30s):** Show the 4 summary cards, Python-computed factual summary, expandable MedlinePlus explanations, neutral doctor questions, and click **Delete My Data** to show complete state & preview cleanup.
-5. **Why It's More Than a Wrapper (15s):** Gemini only transcribes; Python deterministically parses Indian/Western numbers and unit scales, blocks prompt injections, and degrades gracefully to manual mode if AI is offline.
+- **No Permanent Storage:** ReportSaathi AI does not save uploaded reports to disk or a database (temporary in-memory request buffering may occur in Flask/Gunicorn during processing).
+- **External AI Processing:** When a user checks consent and clicks **Extract & Continue**, the document is transmitted to Google's Gemini API; handling by Google depends on their applicable terms and tier.
+- **Deletion Limitations:** **Delete My Data** clears all browser/app state, revokes object URLs, and aborts pending requests, but cannot guarantee deletion of data already sent to Google.
+- **Not a Clinical Tool:** ReportSaathi AI is **not** HIPAA-compliant, **not** clinically validated, and **not** intended for real patient care or diagnosis.
 
-### Backup Video Recording Tip
-After deploying to Render, record a 90-second 1080p screen capture walking through Upload → Verify → Results → Delete My Data using a fictional sample PDF and save it locally as a backup for the live demo.
+---
+
+## 14. Assumptions, Limitations & Future Roadmap
+
+- **Current Limitations:** Sex-specific/tiered ranges (`M:13-17, F:12-15`) and cross-scale unit conversions (`/cumm` vs `10^3/µL`) intentionally return `Couldn't compare`; built-in dictionary covers 15 common lab tests; demo-only fictional data restriction.
+- **Future Roadmap (Not Yet Implemented):** Optional user-selected sex/age context for multi-tier ranges, expanded multi-panel test dictionary, and automated Playwright/axe-core accessibility tests in CI.
+
+---
+
+## 15. Developer
+
+- **Developer:** Misari Vadalia
+- **Degree:** B.Tech Computer Science and Engineering
+- **Event:** Solo participant — PromptWars × 7Blocks
+- **GitHub:** [https://github.com/Misari-Vadalia-13](https://github.com/Misari-Vadalia-13)
