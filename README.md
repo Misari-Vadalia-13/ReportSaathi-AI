@@ -15,7 +15,7 @@
   <img src="https://img.shields.io/badge/Gemini-3.5_Flash--Lite-0E7490?style=flat-square&logo=google&logoColor=white" alt="Gemini 3.5 Flash-Lite" />
   <img src="https://img.shields.io/badge/JavaScript-Vanilla-0B3C49?style=flat-square&logo=javascript&logoColor=white" alt="Vanilla JavaScript" />
   <img src="https://img.shields.io/badge/Vercel-Live_Deployment-000000?style=flat-square&logo=vercel&logoColor=white" alt="Vercel Live Deployment" />
-  <img src="https://img.shields.io/badge/Tests-49_Passed-14533B?style=flat-square" alt="49 Tests Passed" />
+  <img src="https://img.shields.io/badge/Tests-61_Passed-14533B?style=flat-square" alt="61 Tests Passed" />
   <img src="https://img.shields.io/badge/Hackathon-PromptWars_%C3%97_7Blocks-1E407A?style=flat-square" alt="PromptWars x 7Blocks" />
 </p>
 
@@ -59,7 +59,7 @@ Laboratory reports are written for clinicians -packed with abbreviations (`TLC`,
 - **Human-in-the-Loop Verification:** Displays the original document beside an editable table; editing any cell automatically resets verification.
 - **Deterministic Reference Range Analysis:** Evaluates intervals (`70-100`, `70 to 100`), Unicode dashes, inequalities (`<200`, `<=200`, `>40`, `>=40`), and `Up to 5.0`.
 - **Indian & Western Number Grouping:** Supports `2,50,000` (Indian), `7,500` (Western), and `4,8` (decimal-comma) while rejecting conflicting notations.
-- **Medical Unit & Scale Validation:** Normalizes equivalent count units (`/cumm`, `/µL`, `cells/µL`) without cross-scale conversion, and rejects invalid test units (e.g., `g/bl` for Hemoglobin).
+- **Medical Unit & Scale Validation:** Normalizes equivalent count units (`/cumm`, `/µL`, `cells/µL`) and standard SI equivalents (`10^9/L` = `10^3/µL`, `10^12/L` = `10^6/µL`) without cross-scale conversion, and rejects invalid test units (e.g., `g/bl` for Hemoglobin).
 - **Plain-English Explanations:** Covers 15 common tests in [`knowledge.py`](knowledge.py) with MedlinePlus educational links.
 - **Neutral Doctor Questions:** Fixed, non-diagnostic discussion prompts tailored to the report's computed summary counts.
 - **Privacy & Deletion Controls:** Prominent demo warning, explicit consent checkbox, no persistent storage, and **Delete My Data** with `AbortController` + object-URL revocation.
@@ -174,14 +174,15 @@ ReportSaathi-AI/
 │   └── script.js           # Safe DOM rendering, preview lifecycle, verification reset, and deletion
 ├── samples/                # Fictional JSON, PDF, and PNG test reports
 ├── tests/
-│   ├── test_analyzer.py    # 27 deterministic range-parser and knowledge unit tests
-│   └── test_safety.py      # 22 Flask API, security, and mocked Gemini integration tests
+│   ├── test_analyzer.py    # 35 deterministic range-parser, SI unit, and knowledge unit tests
+│   └── test_safety.py      # 26 Flask API, security, timeout, and mocked Gemini integration tests
 ├── docs/
 │   ├── banner.svg          # Original SVG project banner
 │   └── screenshots/        # Compressed application screenshots
 ├── vercel.json             # Vercel native Flask serverless config (maxDuration: 60s)
 ├── .vercelignore           # Excludes local env/cache/tests/docs from Vercel bundle
-├── requirements.txt        # Pinned minimum Python dependencies
+├── requirements.txt        # Pinned production Python dependencies
+├── requirements-dev.txt    # Pinned test/dev dependencies (pytest, requests)
 ├── .env.example            # Environment variable template (no real keys)
 └── .gitignore              # Excludes .env, .venv, __pycache__, and .pytest_cache from Git
 ```
@@ -209,7 +210,7 @@ git clone https://github.com/Misari-Vadalia-13/ReportSaathi-AI.git
 cd ReportSaathi-AI
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 copy .env.example .env
 # Optional for PDF/image AI extraction: add GEMINI_API_KEY in .env
 python app.py
@@ -222,7 +223,7 @@ git clone https://github.com/Misari-Vadalia-13/ReportSaathi-AI.git
 cd ReportSaathi-AI
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 cp .env.example .env
 # Optional for PDF/image AI extraction: add GEMINI_API_KEY in .env
 python app.py
@@ -249,14 +250,14 @@ ReportSaathi AI is deployed on Vercel's native Python Flask runtime at **[https:
 ## 12. Testing and Quality Assurance
 
 <details open>
-<summary><strong>Automated Test Suite: 49 Passed, 0 Failed, 0 Skipped (<code>pytest -v</code>)</strong></summary>
+<summary><strong>Automated Test Suite: 61 Passed, 0 Failed, 0 Skipped (<code>pytest -v</code>)</strong></summary>
 
-- **Unit Tests ([`tests/test_analyzer.py`](tests/test_analyzer.py)) - 27 passed:**
+- **Unit Tests ([`tests/test_analyzer.py`](tests/test_analyzer.py)) - 35 passed:**
   - Range boundaries (`70` in `70-100`, `200` in `<200`, `<=200`, `>40`, `>=40`, `Up to 5.0`, Unicode en-dash `70 - 100`).
   - Indian (`2,50,000`), Western (`7,500`), and decimal-comma (`4,8`) number parsing, plus conflicting comma-style rejection.
-  - Unit normalization (`/cumm` vs `/µL`), scale separation (`250000 /cumm` vs `150-450 10^3/µL`), invalid unit rejection (`g/bl` for Hemoglobin), missing/sex-specific ranges, alias lookup, and factual summary generation.
-- **Integration & Security Tests ([`tests/test_safety.py`](tests/test_safety.py)) - 22 passed (mocked Gemini):**
-  - `GET /`, `GET /health`, `GET /api/sample` (all 4 fictional samples), `POST /api/analyze` manual workflow, verification gate, XSS/prompt-injection handling, `POST /api/extract` consent/signature/5 MB checks, mocked PDF/PNG/JPEG pipeline, 429 error handling, 1-retry on transient 503, malformed JSON/empty AI responses, rate limiter, and unknown-test safety filter.
+  - Unit normalization (`/cumm` vs `/µL`, `10^9/L` = `10^3/µL`, `10^12/L` = `10^6/µL`), scale separation (`250000 /cumm` vs `150-450 10^3/µL`, `10^9/L` vs `/mm3`, `g/L` vs `g/dL`), invalid unit rejection (`g/bl` for Hemoglobin), multi-interval/sex-specific ranges (`13-17 (M) 12-15 (F)`), alias lookup, and factual summary generation.
+- **Integration & Security Tests ([`tests/test_safety.py`](tests/test_safety.py)) - 26 passed (mocked Gemini):**
+  - `GET /`, `GET /health`, `GET /api/sample` (all 4 fictional samples), `POST /api/analyze` manual workflow, verification gate, XSS/prompt-injection handling, `POST /api/extract` consent/signature/4 MB checks, mocked PDF/PNG/JPEG pipeline, 429/504 timeout handling, 1-retry on transient 503, malformed JSON/empty AI responses, rate limiters on `/api/extract` and `/api/analyze`, deduplicated/capped unknown-test lookups (8s budget, max 5), and unknown-test safety filter.
 
 </details>
 
@@ -277,10 +278,10 @@ ReportSaathi AI is deployed on Vercel's native Python Flask runtime at **[https:
 
 | Official Evaluation Criterion | Implemented Solution | Evidence / Source File | Validation Method | Known Limitations |
 |---|---|---|---|---|
-| **Code Quality** | Modular separation of web routes, range math, medical dictionary, and AI extraction | [`app.py`](app.py), [`analyzer.py`](analyzer.py), [`knowledge.py`](knowledge.py), [`ai_service.py`](ai_service.py) | `pip check` + 49 `pytest` tests | Single-process Gunicorn config (`--workers 1`) |
-| **Security** | `.env` excluded, 5 MB & magic-byte checks, consent gate, prompt-injection isolation, `textContent`-only DOM, `Delete My Data` + `AbortController`, per-IP rate limit, `debug=False` | [`app.py`](app.py), [`ai_service.py`](ai_service.py), [`static/script.js`](static/script.js), [`prompts/extraction.txt`](prompts/extraction.txt), [`.gitignore`](.gitignore) | `tests/test_safety.py` + `Select-String` secret scan | In-memory rate limiter is per-instance; magic-byte check is preliminary |
-| **Efficiency** | Deterministic Python range/summary math, `@lru_cache` on prompts, 30s Gemini timeout + 1-retry on 503, lightweight vanilla frontend | [`analyzer.py`](analyzer.py), [`ai_service.py`](ai_service.py), [`static/style.css`](static/style.css) | 49 tests in `3.02s`; repo `< 1 MB` | External Gemini latency depends on API tier |
-| **Testing** | 27 deterministic unit tests + 22 mocked integration/safety tests + 3 live Gemini PDF/PNG smoke tests | [`tests/test_analyzer.py`](tests/test_analyzer.py), [`tests/test_safety.py`](tests/test_safety.py), [`samples/`](samples/) | `pytest -v` + live `POST /api/extract` | No automated browser UI runner (e.g., Playwright) in CI |
+| **Code Quality** | Modular separation of web routes, range math, medical dictionary, and AI extraction | [`app.py`](app.py), [`analyzer.py`](analyzer.py), [`knowledge.py`](knowledge.py), [`ai_service.py`](ai_service.py) | `pip check` + 61 `pytest` tests | Pinned deps in [`requirements.txt`](requirements.txt) |
+| **Security** | `.env` excluded, 4 MB & magic-byte checks, consent gate, prompt-injection isolation, `textContent`-only DOM, `Delete My Data` + `AbortController`, per-IP rate limits on `/api/extract` & `/api/analyze`, `debug=False` | [`app.py`](app.py), [`ai_service.py`](ai_service.py), [`static/script.js`](static/script.js), [`prompts/extraction.txt`](prompts/extraction.txt), [`.gitignore`](.gitignore) | `tests/test_safety.py` + `Select-String` secret scan | In-memory rate limiter is per-instance; magic-byte check is preliminary |
+| **Efficiency** | Deterministic Python range/summary math, `@lru_cache` on prompts, 22s Gemini timeout + 48s extraction deadline, bounded 8s unknown-test lookup (max 5 unique) | [`analyzer.py`](analyzer.py), [`ai_service.py`](ai_service.py), [`static/style.css`](static/style.css) | 61 tests in `2.85s`; repo `< 1 MB` | External Gemini latency depends on API tier |
+| **Testing** | 35 deterministic unit tests + 26 mocked integration/safety tests + live Vercel PDF/PNG smoke tests | [`tests/test_analyzer.py`](tests/test_analyzer.py), [`tests/test_safety.py`](tests/test_safety.py), [`samples/`](samples/) | `pytest -v` + live `POST /api/extract` | No automated browser UI runner (e.g., Playwright) in CI |
 | **Accessibility** | Semantic landmarks, `aria-live="polite"`, `aria-label` on inputs, `aria-expanded` on details, `:focus-visible`, responsive CSS, status icons (`✓`, `↓`, `↑`, `?`) + text | [`templates/index.html`](templates/index.html), [`static/style.css`](static/style.css), [`static/script.js`](static/script.js) | Manual inspection + mobile/desktop screenshot capture | No automated `axe-core` WCAG scan in CI |
 | **Problem Statement Alignment** | PDF/PNG/JPEG/manual input, 15-test MedlinePlus dictionary, deterministic range comparison, neutral doctor questions, privacy notice, disclaimer, print/PDF | [`templates/index.html`](templates/index.html), [`knowledge.py`](knowledge.py), [`analyzer.py`](analyzer.py) | End-to-end browser & API verification | Sex-specific/tiered ranges & cross-scale conversions return `Couldn't compare` |
 

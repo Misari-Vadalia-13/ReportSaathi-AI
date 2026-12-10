@@ -13,7 +13,7 @@ from ai_service import (
     get_unknown_test_definition,
     validate_extraction_payload,
 )
-from app import MAX_UPLOAD_BYTES, _is_rate_limited, app
+from app import MAX_UPLOAD_BYTES, _is_analyze_rate_limited, _is_rate_limited, app
 
 SAMPLES_DIR = Path(__file__).resolve().parent.parent / "samples"
 
@@ -295,3 +295,70 @@ def test_extract_retries_once_on_transient_503(monkeypatch):
         result = extract_report_from_bytes(b"%PDF-1.4 test", "application/pdf")
     assert result == []
     assert mock_client.models.generate_content.call_count == 2
+
+
+def test_extract_timeout_returns_504(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "dummy-key")
+    mock_client = MagicMock()
+    mock_client.models.generate_content.side_effect = TimeoutError("Request timed out")
+    with patch("ai_service.genai.Client", return_value=mock_client):
+        with pytest.raises(AIServiceError) as exc_info:
+            extract_report_from_bytes(b"%PDF-1.4 test", "application/pdf")
+    assert exc_info.value.status_code == 504
+    assert "timed out" in exc_info.value.message.lower()
+
+
+def test_analyze_deduplicates_and_caps_unknown_lookups(client, monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "dummy-key")
+    calls = []
+
+    def fake_lookup(name):
+        calls.append(name)
+        return f"Educational note for {name}."
+
+    payload = {
+        "verified": True,
+        "tests": [
+            {"name": "AlphaTest", "value": "10", "unit": "U/L", "reference_range": "5-15"},
+            {"name": "alphatest", "value": "12", "unit": "U/L", "reference_range": "5-15"},
+            {"name": "BetaTest", "value": "10", "unit": "U/L", "reference_range": "5-15"},
+            {"name": "GammaTest", "value": "10", "unit": "U/L", "reference_range": "5-15"},
+            {"name": "DeltaTest", "value": "10", "unit": "U/L", "reference_range": "5-15"},
+            {"name": "EpsilonTest", "value": "10", "unit": "U/L", "reference_range": "5-15"},
+            {"name": "ZetaTest", "value": "10", "unit": "U/L", "reference_range": "5-15"},
+        ],
+    }
+    with patch("ai_service.get_unknown_test_definition", side_effect=fake_lookup):
+        res = client.post("/api/analyze", json=payload)
+
+    assert res.status_code == 200
+    assert len(calls) == 5  # deduplicated (AlphaTest/alphatest) and capped at 5
+    data = res.get_json()
+    assert len(data["tests"]) == 7
+    # Duplicate alphatest reuses AlphaTest's definition; 6th unique ZetaTest falls back
+    assert "Educational note" in data["tests"][1]["explanation"]
+    assert data["tests"][6]["explanation"] == "Explanation unavailable."
+
+
+def test_analyze_unknown_definition_failure_does_not_block_analysis(client, monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "dummy-key")
+    with patch("ai_service.get_unknown_test_definition", side_effect=RuntimeError("API down")):
+        res = client.post(
+            "/api/analyze",
+            json={
+                "verified": True,
+                "tests": [{"name": "RareMarker", "value": "20", "unit": "U/L", "reference_range": "10-30"}],
+            },
+        )
+    assert res.status_code == 200
+    data = res.get_json()
+    assert data["tests"][0]["status"] == "Within range"
+    assert data["tests"][0]["explanation"] == "Explanation unavailable."
+
+
+def test_analyze_rate_limiter_blocks_excess_requests():
+    test_ip = "198.51.100.99"
+    for _ in range(60):
+        assert _is_analyze_rate_limited(test_ip, now=2000.0) is False
+    assert _is_analyze_rate_limited(test_ip, now=2000.0) is True
+    assert _is_analyze_rate_limited(test_ip, now=2065.0) is False

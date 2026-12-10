@@ -41,6 +41,16 @@ from knowledge import lookup_test
         ("40", "", ">=40", STATUS_WITHIN),
         ("85", "", "100-70", STATUS_UNKNOWN),  # inverted invalid range
         ("4,8", "", "1,000-5,000", STATUS_UNKNOWN),  # conflicting comma styles
+        # Fix 1: sex-specific / multi-interval ranges
+        ("13.5", "", "13-17 (M) 12-15 (F)", STATUS_UNKNOWN),
+        ("13.5", "g/dL", "13\u201317 (M) 12\u201315 (F)", STATUS_UNKNOWN),
+        ("85", "", "70-100, 100-125", STATUS_UNKNOWN),
+        # Fix 4: standard SI unit aliases & scale preservation
+        ("7.5", "10^9/L", "4.0-11.0 10^3/\u00b5L", STATUS_WITHIN),
+        ("250", "x10^9/L", "150-450 10^3/uL", STATUS_WITHIN),
+        ("4.8", "10^12/L", "4.0-5.5 10^6/\u00b5L", STATUS_WITHIN),
+        ("135", "g/L", "12.0-15.5 g/dL", STATUS_UNKNOWN),
+        ("7.5", "10^9/L", "4000-11000 /mm3", STATUS_UNKNOWN),
     ],
 )
 def test_compare_result(value, unit, ref_range, expected):

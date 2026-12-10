@@ -9,6 +9,7 @@ import json
 import os
 import re
 import time
+from concurrent.futures import ThreadPoolExecutor, TimeoutError as FuturesTimeoutError
 from functools import lru_cache
 from pathlib import Path
 from typing import Dict, List, Optional
@@ -20,6 +21,11 @@ from pydantic import BaseModel
 from analyzer import parse_number, parse_reference_range
 
 PROMPTS_DIR = Path(__file__).resolve().parent / "prompts"
+GEMINI_EXTRACT_TIMEOUT_MS = 22000  # 22s per attempt; fits within 48s overall deadline < 60s Vercel limit
+GEMINI_EXTRACT_DEADLINE_SECONDS = 48.0
+GEMINI_DEF_TIMEOUT_MS = 7000
+MAX_UNKNOWN_DEF_LOOKUPS = 5
+UNKNOWN_DEF_BUDGET_SECONDS = 8.0
 
 # Strict allowlist for optional unknown-test definition lookup
 _TEST_NAME_ALLOWLIST_RE = re.compile(r"^[A-Za-z0-9\s\-\(\)/,+%]{2,60}$")
@@ -80,15 +86,15 @@ def validate_file_signature(file_bytes: bytes, filename: str, content_type: str)
     return None
 
 
-def _get_client_and_model():
+def _get_client_and_model(timeout_ms: int = GEMINI_EXTRACT_TIMEOUT_MS):
     api_key = os.environ.get("GEMINI_API_KEY", "").strip()
     if not api_key:
         raise AIServiceError(
             "Gemini API key is not configured on the server. Please use manual entry or a sample report.",
             status_code=503,
         )
-    model_name = os.environ.get("GEMINI_MODEL", "gemini-3.8-flash").strip() or "gemini-3.8-flash"
-    client = genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=30000))
+    model_name = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite").strip() or "gemini-3.5-flash-lite"
+    client = genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=timeout_ms))
     return client, model_name
 
 
@@ -149,12 +155,17 @@ def validate_extraction_payload(raw_data: object) -> List[Dict]:
 
 def extract_report_from_bytes(file_bytes: bytes, mime_type: str) -> List[Dict]:
     """Send PDF or image bytes to Gemini and return validated extracted test rows."""
-    client, model_name = _get_client_and_model()
+    client, model_name = _get_client_and_model(timeout_ms=GEMINI_EXTRACT_TIMEOUT_MS)
     system_prompt = _load_prompt("extraction.txt")
+    deadline = time.monotonic() + GEMINI_EXTRACT_DEADLINE_SECONDS
 
     response = None
-    last_exc = None
     for attempt in range(2):
+        if time.monotonic() >= deadline:
+            raise AIServiceError(
+                "Document extraction timed out before completion. Please try again or use manual entry.",
+                status_code=504,
+            )
         try:
             response = client.models.generate_content(
                 model=model_name,
@@ -171,17 +182,22 @@ def extract_report_from_bytes(file_bytes: bytes, mime_type: str) -> List[Dict]:
             )
             break
         except Exception as exc:
-            last_exc = exc
             msg = str(exc).lower()
-            if ("503" in msg or "unavailable" in msg) and attempt == 0:
-                time.sleep(1.5)
+            is_unavailable = "503" in msg or "unavailable" in msg
+            if is_unavailable and attempt == 0 and (time.monotonic() + 24.0) < deadline:
+                time.sleep(1.0)
                 continue
+            if "timeout" in msg or "timed out" in msg or "deadline" in msg:
+                raise AIServiceError(
+                    "Gemini API timed out while reading the document. Please try again or use manual entry.",
+                    status_code=504,
+                ) from exc
             if "429" in msg or "quota" in msg or "rate" in msg:
                 raise AIServiceError(
                     "Gemini API rate limit reached. Please wait a moment or use manual entry.",
                     status_code=429,
                 ) from exc
-            if "503" in msg or "unavailable" in msg:
+            if is_unavailable:
                 raise AIServiceError(
                     "Gemini API is temporarily unavailable. Please try again or use manual entry.",
                     status_code=503,
@@ -228,7 +244,7 @@ def get_unknown_test_definition(test_name: str) -> Optional[str]:
         return None
 
     try:
-        client, model_name = _get_client_and_model()
+        client, model_name = _get_client_and_model(timeout_ms=GEMINI_DEF_TIMEOUT_MS)
         system_prompt = _load_prompt("definition.txt")
         response = client.models.generate_content(
             model=model_name,
@@ -254,3 +270,52 @@ def get_unknown_test_definition(test_name: str) -> Optional[str]:
         return None
 
     return text
+
+
+def fetch_unknown_definitions_bounded(
+    test_names: List[str],
+    max_lookups: int = MAX_UNKNOWN_DEF_LOOKUPS,
+    budget_seconds: float = UNKNOWN_DEF_BUDGET_SECONDS,
+) -> Dict[str, Optional[str]]:
+    """Deduplicate unknown test names, cap lookups, and enforce a strict time budget.
+
+    Uses non-blocking executor shutdown so timed-out API calls never hang the request.
+    """
+    results: Dict[str, Optional[str]] = {}
+    if not os.environ.get("GEMINI_API_KEY", "").strip():
+        return results
+
+    unique_pairs: List[tuple[str, str]] = []
+    seen: set[str] = set()
+    for raw in test_names:
+        norm = " ".join((raw or "").strip().lower().split())
+        if not norm or norm in seen:
+            continue
+        seen.add(norm)
+        unique_pairs.append((norm, raw.strip()))
+        if len(unique_pairs) >= max_lookups:
+            break
+
+    if not unique_pairs:
+        return results
+
+    deadline = time.monotonic() + budget_seconds
+    executor = ThreadPoolExecutor(max_workers=min(3, len(unique_pairs)))
+    try:
+        future_map = {
+            executor.submit(get_unknown_test_definition, display_name): norm
+            for norm, display_name in unique_pairs
+        }
+        for future, norm in future_map.items():
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                results[norm] = None
+                continue
+            try:
+                results[norm] = future.result(timeout=remaining)
+            except (FuturesTimeoutError, Exception):
+                results[norm] = None
+    finally:
+        executor.shutdown(wait=False, cancel_futures=True)
+
+    return results

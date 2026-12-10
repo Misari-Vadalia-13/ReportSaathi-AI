@@ -18,6 +18,8 @@
     rows: [],
     requestToken: 0,
     abortController: null,
+    isExtracting: false,
+    isAnalyzing: false,
   };
 
   // Elements
@@ -74,7 +76,7 @@
   }
 
   function updateExtractButton() {
-    extractBtn.disabled = !(state.selectedFile && consentCheckbox.checked);
+    extractBtn.disabled = state.isExtracting || !(state.selectedFile && consentCheckbox.checked);
   }
 
   function revokePreviewUrl() {
@@ -403,6 +405,10 @@
 
     state.selectedFile = null;
     state.rows = [];
+    state.isExtracting = false;
+    state.isAnalyzing = false;
+    extractBtn.removeAttribute("aria-busy");
+    analyzeBtn.removeAttribute("aria-busy");
     fileInput.value = "";
     selectedFileLabel.textContent = "";
     selectedFileLabel.classList.add("hidden");
@@ -464,9 +470,11 @@
   consentCheckbox.addEventListener("change", updateExtractButton);
 
   extractBtn.addEventListener("click", async () => {
-    if (!state.selectedFile || !consentCheckbox.checked) return;
+    if (state.isExtracting || !state.selectedFile || !consentCheckbox.checked) return;
+    state.isExtracting = true;
     showAlert("");
     uploadLoading.classList.remove("hidden");
+    extractBtn.setAttribute("aria-busy", "true");
     extractBtn.disabled = true;
 
     const myToken = ++state.requestToken;
@@ -513,6 +521,8 @@
       if (myToken !== state.requestToken) return;
       showAlert("Network error while extracting document. You can use manual entry instead.", "error");
     } finally {
+      state.isExtracting = false;
+      extractBtn.removeAttribute("aria-busy");
       if (myToken === state.requestToken) {
         uploadLoading.classList.add("hidden");
         updateExtractButton();
@@ -578,8 +588,10 @@
   verifyCheckbox.addEventListener("change", updateAnalyzeButton);
 
   analyzeBtn.addEventListener("click", async () => {
-    if (!verifyCheckbox.checked || state.rows.length === 0) return;
+    if (state.isAnalyzing || !verifyCheckbox.checked || state.rows.length === 0) return;
+    state.isAnalyzing = true;
     showAlert("");
+    analyzeBtn.setAttribute("aria-busy", "true");
     analyzeBtn.disabled = true;
 
     const myToken = ++state.requestToken;
@@ -604,6 +616,9 @@
       if (myToken !== state.requestToken) return;
       showAlert("Network error while analyzing results.", "error");
       updateAnalyzeButton();
+    } finally {
+      state.isAnalyzing = false;
+      analyzeBtn.removeAttribute("aria-busy");
     }
   });
 

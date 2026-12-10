@@ -12,7 +12,7 @@ from flask import Flask, jsonify, render_template, request
 from ai_service import (
     AIServiceError,
     extract_report_from_bytes,
-    get_unknown_test_definition,
+    fetch_unknown_definitions_bounded,
     validate_file_signature,
 )
 from analyzer import (
@@ -39,22 +39,39 @@ SAMPLE_FILES = {
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = MAX_UPLOAD_BYTES
 
-# Lightweight per-IP rate limiting for /api/extract (20 requests per 60 seconds)
-_EXTRACT_WINDOW_SECONDS = 60
+# Lightweight per-IP rate limiting (in-memory; resets per serverless instance)
+_RATE_WINDOW_SECONDS = 60
 _EXTRACT_MAX_REQUESTS = 20
+_ANALYZE_MAX_REQUESTS = 60
 _extract_request_log: dict[str, deque] = {}
+_analyze_request_log: dict[str, deque] = {}
+
+
+def _check_bucket(
+    log_store: dict[str, deque],
+    client_ip: str,
+    max_requests: int,
+    now: float | None = None,
+) -> bool:
+    """Return True if client_ip has exceeded max_requests within the window."""
+    ts = now if now is not None else time.monotonic()
+    bucket = log_store.setdefault(client_ip, deque())
+    while bucket and ts - bucket[0] > _RATE_WINDOW_SECONDS:
+        bucket.popleft()
+    if len(bucket) >= max_requests:
+        return True
+    bucket.append(ts)
+    return False
 
 
 def _is_rate_limited(client_ip: str, now: float | None = None) -> bool:
     """Return True if client_ip has exceeded the extraction rate limit."""
-    ts = now if now is not None else time.monotonic()
-    bucket = _extract_request_log.setdefault(client_ip, deque())
-    while bucket and ts - bucket[0] > _EXTRACT_WINDOW_SECONDS:
-        bucket.popleft()
-    if len(bucket) >= _EXTRACT_MAX_REQUESTS:
-        return True
-    bucket.append(ts)
-    return False
+    return _check_bucket(_extract_request_log, client_ip, _EXTRACT_MAX_REQUESTS, now=now)
+
+
+def _is_analyze_rate_limited(client_ip: str, now: float | None = None) -> bool:
+    """Return True if client_ip has exceeded the analysis rate limit."""
+    return _check_bucket(_analyze_request_log, client_ip, _ANALYZE_MAX_REQUESTS, now=now)
 
 
 @app.route("/", methods=["GET"])
@@ -124,6 +141,11 @@ def extract_report():
 @app.route("/api/analyze", methods=["POST"])
 def analyze_report():
     """Deterministically analyze verified test entries and return explanations."""
+    if not app.config.get("TESTING"):
+        client_ip = request.headers.get("X-Forwarded-For", request.remote_addr or "unknown").split(",")[0].strip()
+        if _is_analyze_rate_limited(client_ip):
+            return jsonify({"error": "Too many analysis requests. Please wait a minute and try again."}), 429
+
     payload = request.get_json(silent=True)
     if not isinstance(payload, dict):
         return jsonify({"error": "Invalid JSON request body."}), 400
@@ -145,14 +167,15 @@ def analyze_report():
         STATUS_UNKNOWN: 0,
     }
     analyzed_tests = []
+    unknown_names: list[str] = []
 
     for item in tests_input:
         if not isinstance(item, dict):
             continue
-        raw_name = str(item.get("name") or "").strip()
-        raw_value = str(item.get("value") or "").strip()
-        raw_unit = str(item.get("unit") or "").strip()
-        raw_range = str(item.get("reference_range") or "").strip()
+        raw_name = str(item.get("name") or "").strip()[:100]
+        raw_value = str(item.get("value") or "").strip()[:50]
+        raw_unit = str(item.get("unit") or "").strip()[:40]
+        raw_range = str(item.get("reference_range") or "").strip()[:100]
 
         if not raw_name and not raw_value:
             continue
@@ -167,18 +190,13 @@ def analyze_report():
             explanation = kb_entry["explanation"]
             source_name = kb_entry["source_name"]
             source_url = kb_entry["source_url"]
-            ai_generated = False
         else:
             canonical_name = None
+            explanation = None
             source_name = None
             source_url = None
-            ai_def = get_unknown_test_definition(raw_name)
-            if ai_def:
-                explanation = ai_def
-                ai_generated = True
-            else:
-                explanation = "Explanation unavailable."
-                ai_generated = False
+            if raw_name:
+                unknown_names.append(raw_name)
 
         analyzed_tests.append(
             {
@@ -191,7 +209,7 @@ def analyze_report():
                 "reason": comparison["reason"],
                 "status_meaning": comparison["status_meaning"],
                 "explanation": explanation,
-                "ai_generated_explanation": ai_generated,
+                "ai_generated_explanation": False,
                 "source_name": source_name,
                 "source_url": source_url,
                 "questions": get_test_questions(status),
@@ -200,6 +218,22 @@ def analyze_report():
 
     if not analyzed_tests:
         return jsonify({"error": "No valid test rows were provided."}), 400
+
+    if unknown_names:
+        ai_defs = fetch_unknown_definitions_bounded(unknown_names)
+        for entry in analyzed_tests:
+            if entry["explanation"] is None:
+                norm_key = " ".join(entry["original_name"].strip().lower().split())
+                ai_def = ai_defs.get(norm_key)
+                if ai_def:
+                    entry["explanation"] = ai_def
+                    entry["ai_generated_explanation"] = True
+                else:
+                    entry["explanation"] = "Explanation unavailable."
+    else:
+        for entry in analyzed_tests:
+            if entry["explanation"] is None:
+                entry["explanation"] = "Explanation unavailable."
 
     return jsonify(
         {

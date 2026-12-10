@@ -44,11 +44,19 @@ _UNIT_ALIASES: Dict[str, str] = {
     "x10^3/ul": "10e3_per_ul",
     "k/ul": "10e3_per_ul",
     "thousands/ul": "10e3_per_ul",
+    "10^9/l": "10e3_per_ul",
+    "x10^9/l": "10e3_per_ul",
+    "10*9/l": "10e3_per_ul",
+    "10e9/l": "10e3_per_ul",
     "10^6/ul": "10e6_per_ul",
     "10^6/cumm": "10e6_per_ul",
     "m/ul": "10e6_per_ul",
     "mill/cumm": "10e6_per_ul",
     "millions/ul": "10e6_per_ul",
+    "10^12/l": "10e6_per_ul",
+    "x10^12/l": "10e6_per_ul",
+    "10*12/l": "10e6_per_ul",
+    "10e12/l": "10e6_per_ul",
     "lakhs/cumm": "lakhs_per_ul",
     "lakh/cumm": "lakhs_per_ul",
     "lakhs/ul": "lakhs_per_ul",
@@ -142,6 +150,23 @@ def _split_value_and_unit(raw_value: Optional[str], explicit_unit: Optional[str]
     return num_part, (exp_unit or embedded_unit), False
 
 
+def _is_valid_trailing_unit(unit_raw: str) -> bool:
+    """Validate that trailing text after a reference range is a unit, not extra ranges/categories."""
+    if not unit_raw:
+        return True
+    if re.search(r"[,;:()<>≤≥=]", unit_raw):
+        return False
+    if re.search(r"\d\s*(?:-|to)\s*\d", unit_raw, re.IGNORECASE):
+        return False
+    if re.search(r"\b(?:m|f|male|female|adult|child|children|men|women)\b", unit_raw, re.IGNORECASE):
+        return False
+    # Allow digits only inside scientific-notation powers or /mm3
+    stripped = re.sub(r"(?:x?\s*10[\^*e]\d+|mm\^?3)", "", unit_raw, flags=re.IGNORECASE)
+    if re.search(r"\d", stripped):
+        return False
+    return True
+
+
 def parse_reference_range(range_str: Optional[str]) -> Optional[Dict]:
     """Parse a printed reference range string into a structured comparison spec.
 
@@ -159,25 +184,33 @@ def parse_reference_range(range_str: Optional[str]) -> Optional[Dict]:
     if not text:
         return None
 
-    # Reject sex-specific or tiered reference categories (e.g., "M:13-17, F:12-15")
+    # Reject sex-specific, parenthetical, multi-clause, or tiered reference categories
     lower_text = text.lower()
-    if ":" in text or any(
-        kw in lower_text for kw in ("male", "female", "borderline", "desirable", "optimal", "high risk")
+    if any(ch in text for ch in (":", ";", "(", ")")) or any(
+        kw in lower_text
+        for kw in ("male", "female", "borderline", "desirable", "optimal", "high risk", "low risk")
     ):
+        return None
+    if re.search(r"\b(?:m|f)\b", lower_text):
         return None
 
     # Pattern 1: "Up to X [unit]" (inclusive upper bound)
     m_upto = re.match(r"^\s*up\s*to\s+([+-]?\d[\d.,]*)\s*(.*?)\s*$", text, re.IGNORECASE)
     if m_upto:
+        unit_raw = m_upto.group(2).strip()
+        if not _is_valid_trailing_unit(unit_raw):
+            return None
         bound, style = parse_number(m_upto.group(1))
         if bound is None:
             return None
-        return {"kind": "lte", "bound": bound, "styles": {style}, "unit": m_upto.group(2).strip()}
+        return {"kind": "lte", "bound": bound, "styles": {style}, "unit": unit_raw}
 
     # Pattern 2: Inequality "<200", "<=200", ">40", ">=40" (with optional unicode <= / >=)
     m_ineq = re.match(r"^\s*(<=|>=|<|>|≤|≥)\s*([+-]?\d[\d.,]*)\s*(.*?)\s*$", text)
     if m_ineq:
         op_raw, num_raw, unit_raw = m_ineq.group(1), m_ineq.group(2), m_ineq.group(3).strip()
+        if not _is_valid_trailing_unit(unit_raw):
+            return None
         bound, style = parse_number(num_raw)
         if bound is None:
             return None
@@ -192,6 +225,8 @@ def parse_reference_range(range_str: Optional[str]) -> Optional[Dict]:
     )
     if m_interval:
         low_raw, high_raw, unit_raw = m_interval.group(1), m_interval.group(2), m_interval.group(3).strip()
+        if not _is_valid_trailing_unit(unit_raw):
+            return None
         low, style_low = parse_number(low_raw)
         high, style_high = parse_number(high_raw)
         if low is None or high is None:

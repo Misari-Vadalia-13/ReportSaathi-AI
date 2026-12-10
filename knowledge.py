@@ -23,7 +23,7 @@ TESTS_KNOWLEDGE: List[Dict] = [
     {
         "canonical_name": "RBC",
         "aliases": ["rbc", "rbc count", "red blood cell", "red blood cells", "red blood cell count", "erythrocyte count"],
-        "expected_units": ["10^6/ul", "mill/cumm", "millions/ul", "m/ul"],
+        "expected_units": ["10^6/ul", "10^12/l", "x10^12/l", "mill/cumm", "millions/ul", "m/ul"],
         "explanation": (
             "Red blood cell (RBC) count measures the number of red blood cells in a "
             "sample of blood, which transport oxygen around the body."
@@ -45,7 +45,7 @@ TESTS_KNOWLEDGE: List[Dict] = [
             "leukocyte count",
             "leucocyte count",
         ],
-        "expected_units": ["/cumm", "/ul", "cells/ul", "10^3/ul"],
+        "expected_units": ["/cumm", "/ul", "cells/ul", "10^3/ul", "10^9/l", "x10^9/l"],
         "explanation": (
             "White blood cell (WBC) count measures the number of white blood cells, "
             "which are part of the immune system that helps defend against infection."
@@ -56,7 +56,7 @@ TESTS_KNOWLEDGE: List[Dict] = [
     {
         "canonical_name": "Platelets",
         "aliases": ["platelets", "platelet count", "plt", "thrombocyte count"],
-        "expected_units": ["/cumm", "/ul", "10^3/ul", "lakhs/cumm"],
+        "expected_units": ["/cumm", "/ul", "10^3/ul", "10^9/l", "x10^9/l", "lakhs/cumm"],
         "explanation": (
             "Platelets are tiny blood cell fragments that help blood clot to slow or "
             "stop bleeding when a blood vessel is injured."
