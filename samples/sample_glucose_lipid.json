@@ -1,0 +1,42 @@
+{
+  "sample_id": "glucose_lipid",
+  "title": "Fictional Preset 2: Glucose and Lipid Panel — Educational Sample Only",
+  "disclaimer": "Fictional educational sample only — not a real patient report.",
+  "tests": [
+    {
+      "name": "Fasting Glucose",
+      "value": "116",
+      "unit": "mg/dL",
+      "reference_range": "70-100",
+      "review_required": false
+    },
+    {
+      "name": "Total Cholesterol",
+      "value": "188",
+      "unit": "mg/dL",
+      "reference_range": "<200",
+      "review_required": false
+    },
+    {
+      "name": "LDL",
+      "value": "142",
+      "unit": "mg/dL",
+      "reference_range": "0-100",
+      "review_required": false
+    },
+    {
+      "name": "HDL",
+      "value": "54",
+      "unit": "mg/dL",
+      "reference_range": ">40",
+      "review_required": false
+    },
+    {
+      "name": "Triglycerides",
+      "value": "165",
+      "unit": "mg/dL",
+      "reference_range": null,
+      "review_required": true
+    }
+  ]
+}

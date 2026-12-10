@@ -23,13 +23,23 @@ from analyzer import (
     build_factual_summary,
     compare_result,
 )
-from knowledge import get_report_doctor_questions, get_test_questions, lookup_test
+from knowledge import (
+    find_test_relationships,
+    get_report_doctor_questions,
+    get_report_doctor_questions_hi,
+    get_test_questions,
+    get_test_questions_hi,
+    lookup_test,
+)
 
 load_dotenv()
 
 MAX_UPLOAD_BYTES = 4 * 1024 * 1024  # 4 MB (stays under Vercel's 4.5 MB payload limit)
 SAMPLES_DIR = Path(__file__).resolve().parent / "samples"
 SAMPLE_FILES = {
+    "cbc": "sample_cbc.json",
+    "glucose_lipid": "sample_glucose_lipid.json",
+    "thyroid_wellness": "sample_thyroid_wellness.json",
     "clean": "sample_clean.json",
     "blurry": "sample_blurry.json",
     "missing_ranges": "sample_missing_ranges.json",
@@ -188,11 +198,13 @@ def analyze_report():
         if kb_entry:
             canonical_name = kb_entry["canonical_name"]
             explanation = kb_entry["explanation"]
+            explanation_hi = kb_entry.get("explanation_hi")
             source_name = kb_entry["source_name"]
             source_url = kb_entry["source_url"]
         else:
             canonical_name = None
             explanation = None
+            explanation_hi = None
             source_name = None
             source_url = None
             if raw_name:
@@ -208,11 +220,14 @@ def analyze_report():
                 "status": status,
                 "reason": comparison["reason"],
                 "status_meaning": comparison["status_meaning"],
+                "range_visual": comparison.get("range_visual", {"eligible": False}),
                 "explanation": explanation,
+                "explanation_hi": explanation_hi,
                 "ai_generated_explanation": False,
                 "source_name": source_name,
                 "source_url": source_url,
                 "questions": get_test_questions(status),
+                "questions_hi": get_test_questions_hi(status),
             }
         )
 
@@ -235,17 +250,33 @@ def analyze_report():
             if entry["explanation"] is None:
                 entry["explanation"] = "Explanation unavailable."
 
+    canonical_names = [t["canonical_name"] for t in analyzed_tests if t["canonical_name"]]
+    relationships = find_test_relationships(canonical_names)
+
+    within = counts[STATUS_WITHIN]
+    below = counts[STATUS_BELOW]
+    above = counts[STATUS_ABOVE]
+    unknown = counts[STATUS_UNKNOWN]
+    total = within + below + above + unknown
+    summary_hi = (
+        f"इस रिपोर्ट में {total} जांच शामिल हैं: {within} दी गई संदर्भ सीमा के भीतर, "
+        f"{below} सीमा से कम, {above} सीमा से अधिक, और {unknown} की तुलना नहीं हो सकी।"
+    )
+
     return jsonify(
         {
             "counts": {
-                "within": counts[STATUS_WITHIN],
-                "below": counts[STATUS_BELOW],
-                "above": counts[STATUS_ABOVE],
-                "unknown": counts[STATUS_UNKNOWN],
+                "within": within,
+                "below": below,
+                "above": above,
+                "unknown": unknown,
             },
             "summary": build_factual_summary(counts),
+            "summary_hi": summary_hi,
             "tests": analyzed_tests,
+            "relationships": relationships,
             "doctor_questions": get_report_doctor_questions(counts),
+            "doctor_questions_hi": get_report_doctor_questions_hi(counts),
             "disclaimer": (
                 "ReportSaathi AI is an educational demonstration and does not provide medical "
                 "diagnoses, prescriptions, treatment recommendations or clinical decisions. "

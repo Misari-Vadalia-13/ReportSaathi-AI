@@ -22,22 +22,29 @@
         </div>
       </div>
 
-      <nav class="stepper" aria-label="Progress">
-        <div class="step active" data-step="1">
-          <span class="step-num">1</span>
-          <span class="step-label">Upload</span>
+      <div class="header-controls">
+        <div class="lang-switch" role="group" aria-label="Language selector">
+          <button type="button" id="lang-en-btn" class="lang-btn active" aria-pressed="true">EN</button>
+          <button type="button" id="lang-hi-btn" class="lang-btn" aria-pressed="false">हिंदी</button>
         </div>
-        <span class="step-arrow" aria-hidden="true">&rarr;</span>
-        <div class="step" data-step="2">
-          <span class="step-num">2</span>
-          <span class="step-label">Verify</span>
-        </div>
-        <span class="step-arrow" aria-hidden="true">&rarr;</span>
-        <div class="step" data-step="3">
-          <span class="step-num">3</span>
-          <span class="step-label">Understand</span>
-        </div>
-      </nav>
+
+        <nav class="stepper" aria-label="Progress">
+          <div class="step active" data-step="1">
+            <span class="step-num">1</span>
+            <span class="step-label" data-i18n="stepUpload">Upload</span>
+          </div>
+          <span class="step-arrow" aria-hidden="true">&rarr;</span>
+          <div class="step" data-step="2">
+            <span class="step-num">2</span>
+            <span class="step-label" data-i18n="stepVerify">Verify</span>
+          </div>
+          <span class="step-arrow" aria-hidden="true">&rarr;</span>
+          <div class="step" data-step="3">
+            <span class="step-num">3</span>
+            <span class="step-label" data-i18n="stepUnderstand">Understand</span>
+          </div>
+        </nav>
+      </div>
     </div>
   </header>
 
@@ -85,20 +92,32 @@
         </label>
 
         <div class="upload-actions">
-          <button type="button" id="extract-btn" class="btn btn-primary" disabled>
+          <button type="button" id="extract-btn" class="btn btn-primary" disabled data-i18n="extractBtn">
             Extract &amp; Continue
           </button>
-          <button type="button" id="sample-btn" class="btn btn-outline">
-            Try fictional sample report
-          </button>
-          <button type="button" id="manual-btn" class="btn btn-outline">
+          <button type="button" id="manual-btn" class="btn btn-outline" data-i18n="manualBtn">
             Enter values manually
           </button>
         </div>
 
+        <div class="preset-section">
+          <p class="preset-label" data-i18n="presetLabel">Or try an instant fictional sample preset (no AI call required):</p>
+          <div class="preset-buttons">
+            <button type="button" class="btn btn-small btn-secondary sample-preset-btn" data-sample="cbc" data-i18n="presetCbc">
+              Sample 1: Complete Blood Count (CBC)
+            </button>
+            <button type="button" class="btn btn-small btn-secondary sample-preset-btn" data-sample="glucose_lipid" data-i18n="presetLipid">
+              Sample 2: Glucose &amp; Lipid Panel
+            </button>
+            <button type="button" class="btn btn-small btn-secondary sample-preset-btn" data-sample="thyroid_wellness" data-i18n="presetThyroid">
+              Sample 3: Thyroid &amp; Wellness
+            </button>
+          </div>
+        </div>
+
         <div id="upload-loading" class="loading-row hidden" role="status" aria-live="polite">
           <span class="spinner" aria-hidden="true"></span>
-          <span>Reading your report with Gemini AI. This may take 20–45 seconds. Please keep this page open.</span>
+          <span id="loading-text">Reading your report with Gemini AI. This may take several seconds. Please keep this page open.</span>
         </div>
       </div>
     </section>
@@ -212,18 +231,27 @@
 
       <!-- Results Table with Expandable Explanations -->
       <div class="card results-table-card">
-        <h3>Test-by-Test Breakdown</h3>
-        <p class="muted-text small-note">Click any test row to expand plain-English explanations and questions.</p>
+        <div class="panel-header results-table-header">
+          <div>
+            <h3 data-i18n="breakdownTitle">Test-by-Test Breakdown</h3>
+            <p class="muted-text small-note" data-i18n="breakdownHint">Click any test row to expand plain-English explanations and questions.</p>
+          </div>
+          <label class="sort-toggle">
+            <input type="checkbox" id="sort-out-of-range" />
+            <span data-i18n="sortLabel">Show out-of-range results first</span>
+          </label>
+        </div>
         <div class="table-scroll">
           <table class="results-table" aria-label="Analyzed test results">
             <thead>
               <tr>
-                <th>Test</th>
-                <th>Result</th>
-                <th>Unit</th>
-                <th>Printed Reference Range</th>
-                <th>Comparison Status</th>
-                <th>Details</th>
+                <th data-i18n="thTest">Test</th>
+                <th data-i18n="thResult">Result</th>
+                <th data-i18n="thUnit">Unit</th>
+                <th data-i18n="thRange">Printed Reference Range</th>
+                <th data-i18n="thVisual">Range Indicator</th>
+                <th data-i18n="thStatus">Comparison Status</th>
+                <th data-i18n="thDetails">Details</th>
               </tr>
             </thead>
             <tbody id="results-tbody"></tbody>
@@ -231,10 +259,27 @@
         </div>
       </div>
 
+      <!-- Educational Test Relationships -->
+      <div id="relationships-card" class="card relationships-card hidden">
+        <h3 data-i18n="relationshipsTitle">How These Tests Connect</h3>
+        <p class="muted-text small-note" data-i18n="relationshipsHint">
+          Educational context on how related measurements in this report are commonly viewed together (not a diagnosis).
+        </p>
+        <div id="relationships-list" class="relationships-list"></div>
+      </div>
+
       <!-- Doctor Questions Section -->
       <div class="card questions-card">
-        <h3>Questions You Can Ask Your Doctor</h3>
-        <p class="muted-text small-note">Neutral discussion prompts to help you prepare for your appointment.</p>
+        <div class="panel-header">
+          <div>
+            <h3 data-i18n="questionsTitle">Questions You Can Ask Your Doctor</h3>
+            <p class="muted-text small-note" data-i18n="questionsHint">Neutral discussion prompts to help you prepare for your appointment.</p>
+          </div>
+          <button type="button" id="copy-summary-btn" class="btn btn-small btn-secondary" data-i18n="copySummaryBtn">
+            Copy Doctor Summary
+          </button>
+        </div>
+        <p id="copy-status" class="copy-status hidden" role="status" aria-live="polite"></p>
         <ul id="doctor-questions-list" class="questions-list"></ul>
       </div>
 

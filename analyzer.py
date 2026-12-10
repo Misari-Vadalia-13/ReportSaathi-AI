@@ -246,6 +246,53 @@ def parse_reference_range(range_str: Optional[str]) -> Optional[Dict]:
     return None
 
 
+_NO_VISUAL = {"eligible": False}
+
+
+def _unknown_result(reason: str, meaning: str) -> Dict:
+    return {
+        "status": STATUS_UNKNOWN,
+        "reason": reason,
+        "status_meaning": meaning,
+        "range_visual": dict(_NO_VISUAL),
+    }
+
+
+def _build_range_visual(val_num: float, range_spec: Dict) -> Dict:
+    """Compute marker and interval coordinates for two-sided numeric ranges."""
+    if range_spec.get("kind") != "interval":
+        return dict(_NO_VISUAL)
+    low = float(range_spec["low"])
+    high = float(range_spec["high"])
+    span = high - low
+
+    if span <= 0:
+        if val_num < low:
+            marker_pct = 12.0
+        elif val_num > high:
+            marker_pct = 88.0
+        else:
+            marker_pct = 50.0
+    elif val_num < low:
+        ratio = min(1.0, (low - val_num) / span)
+        marker_pct = max(4.0, 23.0 - ratio * 19.0)
+    elif val_num > high:
+        ratio = min(1.0, (val_num - high) / span)
+        marker_pct = min(96.0, 77.0 + ratio * 19.0)
+    else:
+        marker_pct = 25.0 + ((val_num - low) / span) * 50.0
+
+    return {
+        "eligible": True,
+        "low": low,
+        "high": high,
+        "value": val_num,
+        "range_start_pct": 25.0,
+        "range_end_pct": 75.0,
+        "marker_pct": round(marker_pct, 1),
+    }
+
+
 def compare_result(
     value: Optional[str],
     unit: Optional[str],
@@ -260,70 +307,59 @@ def compare_result(
       - status_meaning: neutral, patient-friendly explanation of the status
     """
     if reference_range is None or not str(reference_range).strip():
-        return {
-            "status": STATUS_UNKNOWN,
-            "reason": "Missing printed reference range.",
-            "status_meaning": "A comparison could not be made because no reference range was provided.",
-        }
+        return _unknown_result(
+            "Missing printed reference range.",
+            "A comparison could not be made because no reference range was provided.",
+        )
 
     num_str, val_unit, unit_conflict = _split_value_and_unit(value, unit)
     if unit_conflict:
-        return {
-            "status": STATUS_UNKNOWN,
-            "reason": "Conflicting measurement units.",
-            "status_meaning": "A comparison could not be made because the measurement units conflict.",
-        }
+        return _unknown_result(
+            "Conflicting measurement units.",
+            "A comparison could not be made because the measurement units conflict.",
+        )
 
     val_num, val_style = parse_number(num_str) if num_str is not None else (None, None)
     if val_num is None:
-        return {
-            "status": STATUS_UNKNOWN,
-            "reason": "Non-numeric or unreadable measurement value.",
-            "status_meaning": "A numerical comparison is not available for non-numeric or incomplete values.",
-        }
+        return _unknown_result(
+            "Non-numeric or unreadable measurement value.",
+            "A numerical comparison is not available for non-numeric or incomplete values.",
+        )
 
     range_spec = parse_reference_range(reference_range)
     if range_spec is None:
-        return {
-            "status": STATUS_UNKNOWN,
-            "reason": "Unsupported, invalid, or unresolved reference range format.",
-            "status_meaning": (
-                "A comparison could not be made automatically because the reference range is "
-                "tiered, sex-specific, or in an unsupported format."
-            ),
-        }
+        return _unknown_result(
+            "Unsupported, invalid, or unresolved reference range format.",
+            "A comparison could not be made automatically because the reference range is "
+            "tiered, sex-specific, or in an unsupported format.",
+        )
 
     # Check number notation consistency between value and range
     for r_style in range_spec["styles"]:
         if not _notations_compatible(val_style, r_style):
-            return {
-                "status": STATUS_UNKNOWN,
-                "reason": "Ambiguous or conflicting decimal/thousands comma notation.",
-                "status_meaning": "A comparison could not be made because the number formatting is ambiguous.",
-            }
+            return _unknown_result(
+                "Ambiguous or conflicting decimal/thousands comma notation.",
+                "A comparison could not be made because the number formatting is ambiguous.",
+            )
 
     # Check unit compatibility
     norm_val_unit = normalize_unit(val_unit)
     norm_range_unit = normalize_unit(range_spec["unit"])
     if norm_val_unit and norm_range_unit and norm_val_unit != norm_range_unit:
-        return {
-            "status": STATUS_UNKNOWN,
-            "reason": f"Incompatible units ({val_unit} vs {range_spec['unit']}).",
-            "status_meaning": "A comparison could not be made because the measurement and reference range use different units.",
-        }
+        return _unknown_result(
+            f"Incompatible units ({val_unit} vs {range_spec['unit']}).",
+            "A comparison could not be made because the measurement and reference range use different units.",
+        )
 
     # Validate supplied unit against known test's expected units when available
     if expected_units and norm_val_unit:
         allowed_norm = {normalize_unit(u) for u in expected_units}
         if norm_val_unit not in allowed_norm:
-            return {
-                "status": STATUS_UNKNOWN,
-                "reason": f"Unsupported or invalid unit '{val_unit}' for this test.",
-                "status_meaning": (
-                    f"A comparison could not be made because '{val_unit}' is not a recognized "
-                    "measurement unit for this test."
-                ),
-            }
+            return _unknown_result(
+                f"Unsupported or invalid unit '{val_unit}' for this test.",
+                f"A comparison could not be made because '{val_unit}' is not a recognized "
+                "measurement unit for this test.",
+            )
 
     # Perform deterministic comparison
     kind = range_spec["kind"]
@@ -356,6 +392,7 @@ def compare_result(
         "status": status,
         "reason": "Compared against verified printed reference range.",
         "status_meaning": meanings[status],
+        "range_visual": _build_range_visual(val_num, range_spec),
     }
 
 

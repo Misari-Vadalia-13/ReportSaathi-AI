@@ -37,7 +37,10 @@ def test_health_and_index(client):
     assert "gemini_configured" in data
 
 
-@pytest.mark.parametrize("sample_id", ["clean", "blurry", "missing_ranges", "prompt_injection"])
+@pytest.mark.parametrize(
+    "sample_id",
+    ["cbc", "glucose_lipid", "thyroid_wellness", "clean", "blurry", "missing_ranges", "prompt_injection"],
+)
 def test_sample_endpoints(client, sample_id):
     res = client.get(f"/api/sample?id={sample_id}")
     assert res.status_code == 200
@@ -362,3 +365,20 @@ def test_analyze_rate_limiter_blocks_excess_requests():
         assert _is_analyze_rate_limited(test_ip, now=2000.0) is False
     assert _is_analyze_rate_limited(test_ip, now=2000.0) is True
     assert _is_analyze_rate_limited(test_ip, now=2065.0) is False
+
+
+@pytest.mark.parametrize("preset_id", ["cbc", "glucose_lipid", "thyroid_wellness"])
+def test_sample_presets_work_without_gemini_key(client, monkeypatch, preset_id):
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    sample_res = client.get(f"/api/sample?id={preset_id}")
+    assert sample_res.status_code == 200
+    tests_list = sample_res.get_json()["tests"]
+
+    analyze_res = client.post("/api/analyze", json={"verified": True, "tests": tests_list})
+    assert analyze_res.status_code == 200
+    data = analyze_res.get_json()
+    assert len(data["tests"]) == len(tests_list)
+    assert "summary_hi" in data and len(data["summary_hi"]) > 0
+    assert len(data["doctor_questions_hi"]) >= 2
+    assert len(data["relationships"]) >= 1
+    assert data["tests"][0]["explanation_hi"] is not None

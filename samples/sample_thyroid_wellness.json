@@ -1,0 +1,42 @@
+{
+  "sample_id": "thyroid_wellness",
+  "title": "Fictional Preset 3: Thyroid and General Wellness Panel — Educational Sample Only",
+  "disclaimer": "Fictional educational sample only — not a real patient report.",
+  "tests": [
+    {
+      "name": "TSH",
+      "value": "2.4",
+      "unit": "mIU/L",
+      "reference_range": "0.4-4.0",
+      "review_required": false
+    },
+    {
+      "name": "Free T4",
+      "value": "1.2",
+      "unit": "ng/dL",
+      "reference_range": "0.8-1.8",
+      "review_required": false
+    },
+    {
+      "name": "Vitamin D",
+      "value": "18.5",
+      "unit": "ng/mL",
+      "reference_range": "30-100",
+      "review_required": false
+    },
+    {
+      "name": "Creatinine",
+      "value": "0.9",
+      "unit": "mg/dL",
+      "reference_range": "0.6-1.2",
+      "review_required": false
+    },
+    {
+      "name": "HbA1c",
+      "value": "6.1",
+      "unit": "%",
+      "reference_range": "4.0-5.6",
+      "review_required": false
+    }
+  ]
+}

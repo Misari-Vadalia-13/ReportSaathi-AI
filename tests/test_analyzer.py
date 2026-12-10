@@ -10,7 +10,7 @@ from analyzer import (
     build_factual_summary,
     compare_result,
 )
-from knowledge import lookup_test
+from knowledge import find_test_relationships, lookup_test
 
 
 @pytest.mark.parametrize(
@@ -93,3 +93,31 @@ def test_build_factual_summary():
     assert "1 below" in summary
     assert "1 above" in summary
     assert "1 could not be compared" in summary
+
+
+def test_range_visual_eligibility_and_boundaries():
+    # Eligible two-sided interval
+    r_in = compare_result("85", "mg/dL", "70-100 mg/dL")
+    assert r_in["range_visual"]["eligible"] is True
+    assert r_in["range_visual"]["marker_pct"] == 50.0
+
+    # Equal boundaries handled without division by zero
+    r_eq = compare_result("5.0", "", "5.0-5.0")
+    assert r_eq["range_visual"]["eligible"] is True
+    assert r_eq["range_visual"]["marker_pct"] == 50.0
+
+    # One-sided / missing / incompatible -> not eligible
+    assert compare_result("150", "", "<200")["range_visual"]["eligible"] is False
+    assert compare_result("55", "", ">40")["range_visual"]["eligible"] is False
+    assert compare_result("10.5", "", None)["range_visual"]["eligible"] is False
+    assert compare_result("85 mmol/L", "", "70-100 mg/dL")["range_visual"]["eligible"] is False
+
+
+def test_find_test_relationships():
+    rels = find_test_relationships(["Hemoglobin", "RBC", "MCV", "Glucose", "HbA1c"])
+    ids = {r["id"] for r in rels}
+    assert "rbc_group" in ids
+    assert "glucose_hba1c" in ids
+    assert "lipid_group" not in ids
+
+    assert find_test_relationships(["Hemoglobin"]) == []
