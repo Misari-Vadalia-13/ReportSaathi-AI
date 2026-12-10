@@ -1,0 +1,85 @@
+"""Unit tests for deterministic range analyzer and medical knowledge lookup."""
+
+import pytest
+
+from analyzer import (
+    STATUS_ABOVE,
+    STATUS_BELOW,
+    STATUS_UNKNOWN,
+    STATUS_WITHIN,
+    build_factual_summary,
+    compare_result,
+)
+from knowledge import lookup_test
+
+
+@pytest.mark.parametrize(
+    "value,unit,ref_range,expected",
+    [
+        ("85", "", "70-100", STATUS_WITHIN),
+        ("60", "", "70 - 100", STATUS_BELOW),
+        ("110", "", "70 to 100", STATUS_ABOVE),
+        ("70", "", "70-100", STATUS_WITHIN),
+        ("200", "", "<200", STATUS_ABOVE),
+        ("40", "", ">40", STATUS_BELOW),
+        ("5.0", "", "Up to 5.0", STATUS_WITHIN),
+        ("7,500", "", "4,000-11,000", STATUS_WITHIN),
+        ("2,50,000", "", "1,50,000-4,50,000", STATUS_WITHIN),
+        ("4,8", "", "3,5-5,0", STATUS_WITHIN),
+        ("85 mg/dL", "", "70-100 mg/dL", STATUS_WITHIN),
+        ("85 mmol/L", "", "70-100 mg/dL", STATUS_UNKNOWN),
+        ("2.5 lakhs/cumm", "", "1.5-4.5 lakhs/cumm", STATUS_WITHIN),
+        ("250000 /cumm", "", "150-450 10^3/µL", STATUS_UNKNOWN),
+        ("7500 /cumm", "", "4000-11000 /µL", STATUS_WITHIN),
+        ("Positive", "", "Negative", STATUS_UNKNOWN),
+        ("12.5", "", "M:13-17, F:12-15", STATUS_UNKNOWN),
+        ("10.5", "", None, STATUS_UNKNOWN),
+        # Additional edge cases
+        ("10.5", "", "", STATUS_UNKNOWN),
+        ("85", "mg/dL", "70\u2013100 mg/dL", STATUS_WITHIN),  # en-dash
+        ("200", "", "<=200", STATUS_WITHIN),
+        ("40", "", ">=40", STATUS_WITHIN),
+        ("85", "", "100-70", STATUS_UNKNOWN),  # inverted invalid range
+        ("4,8", "", "1,000-5,000", STATUS_UNKNOWN),  # conflicting comma styles
+    ],
+)
+def test_compare_result(value, unit, ref_range, expected):
+    result = compare_result(value, unit, ref_range)
+    assert result["status"] == expected
+    assert isinstance(result["reason"], str) and len(result["reason"]) > 0
+
+
+def test_invalid_hemoglobin_unit_rejected():
+    hb = lookup_test("Hemoglobin")
+    res = compare_result("10.5", "g/bl", "12.0-15.5", expected_units=hb["expected_units"])
+    assert res["status"] == STATUS_UNKNOWN
+    assert "g/bl" in res["reason"]
+
+    res_valid = compare_result("10.5", "g/dL", "12.0-15.5", expected_units=hb["expected_units"])
+    assert res_valid["status"] == STATUS_BELOW
+
+
+def test_knowledge_aliases():
+    assert lookup_test("Hb")["canonical_name"] == "Hemoglobin"
+    assert lookup_test("HGB")["canonical_name"] == "Hemoglobin"
+    assert lookup_test("Haemoglobin")["canonical_name"] == "Hemoglobin"
+    assert lookup_test("TLC")["canonical_name"] == "WBC"
+    assert lookup_test("Total Leucocyte Count")["canonical_name"] == "WBC"
+    assert lookup_test("PLT")["canonical_name"] == "Platelets"
+    assert lookup_test("PCV")["canonical_name"] == "Hematocrit"
+    assert lookup_test("Unknown XYZ Test") is None
+
+
+def test_build_factual_summary():
+    counts = {
+        STATUS_WITHIN: 3,
+        STATUS_BELOW: 1,
+        STATUS_ABOVE: 1,
+        STATUS_UNKNOWN: 1,
+    }
+    summary = build_factual_summary(counts)
+    assert "6 tests" in summary
+    assert "3 within" in summary
+    assert "1 below" in summary
+    assert "1 above" in summary
+    assert "1 could not be compared" in summary

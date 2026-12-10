@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ReportSaathi AI - Understand your report. Ask better questions.</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+
+<body>
+  <header class="app-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">RS</div>
+        <div>
+          <span class="brand-name">ReportSaathi AI</span>
+          <span class="brand-tagline">Understand your report. Ask better questions.</span>
+        </div>
+      </div>
+
+      <nav class="stepper" aria-label="Progress">
+        <div class="step active" data-step="1">
+          <span class="step-num">1</span>
+          <span class="step-label">Upload</span>
+        </div>
+        <span class="step-arrow" aria-hidden="true">&rarr;</span>
+        <div class="step" data-step="2">
+          <span class="step-num">2</span>
+          <span class="step-label">Verify</span>
+        </div>
+        <span class="step-arrow" aria-hidden="true">&rarr;</span>
+        <div class="step" data-step="3">
+          <span class="step-num">3</span>
+          <span class="step-label">Understand</span>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- Global status / error alert -->
+    <div id="global-alert" class="alert hidden" role="alert" aria-live="polite"></div>
+
+    <!-- SCREEN 1: UPLOAD -->
+    <section id="screen-upload" class="screen active" aria-labelledby="upload-heading">
+      <div class="hero-card">
+        <h1 id="upload-heading">Your health report, simplified.</h1>
+        <p class="hero-subtitle">
+          Upload a fictional lab report (PDF or image) or enter values manually to see plain-English explanations,
+          range comparisons against your report's printed ranges, and neutral questions for your doctor.
+        </p>
+
+        <div class="privacy-box" role="note">
+          <strong>Privacy &amp; Demo Notice:</strong>
+          Demo mode: Upload fictional reports only. Selected documents are sent to Google's Gemini API for processing.
+          Do not upload real patient information.
+          <p class="privacy-subtext">
+            ReportSaathi AI does not permanently save uploaded reports to disk or a database (temporary request
+            buffering
+            may occur during processing). Data handling by external AI providers depends on their applicable policies
+            and service tier.
+          </p>
+        </div>
+
+        <div id="drop-zone" class="drop-zone" tabindex="0" role="button" aria-label="Upload a PDF, PNG, or JPEG report">
+          <input type="file" id="file-input" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"
+            hidden />
+          <div class="drop-icon" aria-hidden="true">&#128196;</div>
+          <p class="drop-title">Drag and drop your fictional report here</p>
+          <p class="drop-hint">Supports PDF, PNG, JPEG &bull; Maximum file size: 5 MB</p>
+          <button type="button" id="browse-btn" class="btn btn-secondary">Browse files</button>
+          <p id="selected-file-label" class="selected-file hidden"></p>
+        </div>
+
+        <label class="consent-row">
+          <input type="checkbox" id="gemini-consent" />
+          <span>
+            I confirm this is a fictional/educational report and consent to sending it to Google's Gemini API for text
+            extraction.
+          </span>
+        </label>
+
+        <div class="upload-actions">
+          <button type="button" id="extract-btn" class="btn btn-primary" disabled>
+            Extract &amp; Continue
+          </button>
+          <button type="button" id="sample-btn" class="btn btn-outline">
+            Try fictional sample report
+          </button>
+          <button type="button" id="manual-btn" class="btn btn-outline">
+            Enter values manually
+          </button>
+        </div>
+
+        <div id="upload-loading" class="loading-row hidden" aria-live="polite">
+          <span class="spinner" aria-hidden="true"></span>
+          <span>Extracting report fields&hellip; You can cancel or delete data anytime.</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 2: VERIFICATION -->
+    <section id="screen-verify" class="screen" aria-labelledby="verify-heading">
+      <div class="screen-header">
+        <div>
+          <h2 id="verify-heading">Verify report details</h2>
+          <p class="section-subtitle">
+            Compare extracted values against your report. Fix any highlighted or missing fields before analyzing.
+          </p>
+        </div>
+        <button type="button" id="back-to-upload-btn" class="btn btn-outline">Back</button>
+      </div>
+
+      <div class="verify-grid">
+        <div class="card preview-panel">
+          <div class="panel-header">
+            <h3>Original Report</h3>
+            <a id="open-preview-link" class="preview-link hidden" target="_blank" rel="noopener noreferrer">
+              Open preview in new tab
+            </a>
+          </div>
+          <div id="preview-container" class="preview-container">
+            <p class="muted-text">No document uploaded (Manual Entry Mode).</p>
+          </div>
+        </div>
+
+        <div class="card table-panel">
+          <div class="panel-header">
+            <h3>Test Values</h3>
+            <button type="button" id="add-row-btn" class="btn btn-small btn-secondary">+ Add row</button>
+          </div>
+
+          <div id="verify-warning" class="inline-warning hidden">
+            Fields highlighted in amber are missing, ambiguous, or need your review.
+          </div>
+
+          <div class="table-scroll">
+            <table class="edit-table" aria-label="Editable laboratory test values">
+              <thead>
+                <tr>
+                  <th>Test name</th>
+                  <th>Value</th>
+                  <th>Unit</th>
+                  <th>Printed reference range</th>
+                  <th aria-label="Remove row"></th>
+                </tr>
+              </thead>
+              <tbody id="verify-tbody"></tbody>
+            </table>
+          </div>
+
+          <label class="consent-row verify-check-row">
+            <input type="checkbox" id="verify-checkbox" />
+            <span>
+              I have reviewed the test names, values, units, and printed reference ranges above.
+            </span>
+          </label>
+
+          <div class="verify-actions">
+            <button type="button" id="analyze-btn" class="btn btn-primary" disabled>
+              Confirm and analyze
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 3: RESULTS -->
+    <section id="screen-results" class="screen" aria-labelledby="results-heading">
+      <div class="screen-header">
+        <div>
+          <h2 id="results-heading">Your Report Summary</h2>
+          <p class="section-subtitle">Educational breakdown based on your verified values and printed reference ranges.
+          </p>
+        </div>
+        <div class="results-top-actions">
+          <button type="button" id="edit-values-btn" class="btn btn-outline">Edit values</button>
+          <button type="button" id="print-btn" class="btn btn-outline">Print / Save PDF</button>
+          <button type="button" id="delete-data-btn" class="btn btn-danger-outline">Delete My Data</button>
+        </div>
+      </div>
+
+      <!-- 4 Summary Cards -->
+      <div class="summary-cards">
+        <div class="summary-card card-within">
+          <span class="card-count" id="count-within">0</span>
+          <span class="card-label"><span aria-hidden="true">&#10003;</span> Within range</span>
+        </div>
+        <div class="summary-card card-below">
+          <span class="card-count" id="count-below">0</span>
+          <span class="card-label"><span aria-hidden="true">&#8595;</span> Below range</span>
+        </div>
+        <div class="summary-card card-above">
+          <span class="card-count" id="count-above">0</span>
+          <span class="card-label"><span aria-hidden="true">&#8593;</span> Above range</span>
+        </div>
+        <div class="summary-card card-unknown">
+          <span class="card-count" id="count-unknown">0</span>
+          <span class="card-label"><span aria-hidden="true">?</span> Couldn't compare</span>
+        </div>
+      </div>
+
+      <!-- Python-computed factual summary -->
+      <div class="card summary-text-card">
+        <h3>Overview</h3>
+        <p id="factual-summary" class="factual-summary"></p>
+      </div>
+
+      <!-- Results Table with Expandable Explanations -->
+      <div class="card results-table-card">
+        <h3>Test-by-Test Breakdown</h3>
+        <p class="muted-text small-note">Click any test row to expand plain-English explanations and questions.</p>
+        <div class="table-scroll">
+          <table class="results-table" aria-label="Analyzed test results">
+            <thead>
+              <tr>
+                <th>Test</th>
+                <th>Result</th>
+                <th>Unit</th>
+                <th>Printed Reference Range</th>
+                <th>Comparison Status</th>
+                <th>Details</th>
+              </tr>
+            </thead>
+            <tbody id="results-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Doctor Questions Section -->
+      <div class="card questions-card">
+        <h3>Questions You Can Ask Your Doctor</h3>
+        <p class="muted-text small-note">Neutral discussion prompts to help you prepare for your appointment.</p>
+        <ul id="doctor-questions-list" class="questions-list"></ul>
+      </div>
+
+      <!-- Disclaimer & Deletion Note -->
+      <div class="disclaimer-box" role="note">
+        <strong>Medical Disclaimer:</strong>
+        ReportSaathi AI is an educational demonstration and does not provide medical diagnoses, prescriptions,
+        treatment recommendations or clinical decisions. Please discuss your results with a qualified healthcare
+        professional.
+      </div>
+
+      <p class="deletion-note">
+        <strong>Data Handling Note:</strong> Clicking <em>Delete My Data</em> clears all files, values, and results held
+        in this application and your browser. If a document was sent to Google's Gemini API, clearing local data cannot
+        guarantee deletion of information already transmitted to Google.
+      </p>
+    </section>
+  </main>
+
+  <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+
+</html>

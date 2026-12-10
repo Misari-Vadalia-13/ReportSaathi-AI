@@ -1,0 +1,28 @@
+{
+  "sample_id": "blurry",
+  "title": "Fictional Sample 2: Partially Unreadable / Blurry Report",
+  "disclaimer": "Fictional educational sample only - not a real patient report.",
+  "tests": [
+    {
+      "name": "Hb",
+      "value": "13.2",
+      "unit": "g/dL",
+      "reference_range": "12.0-15.5",
+      "review_required": false
+    },
+    {
+      "name": "RBC Count",
+      "value": null,
+      "unit": "10^6/µL",
+      "reference_range": "4.0-5.5",
+      "review_required": true
+    },
+    {
+      "name": "TLC",
+      "value": "6,800",
+      "unit": null,
+      "reference_range": "4,000-11,000 /µL",
+      "review_required": true
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "sample_id": "missing_ranges",
+  "title": "Fictional Sample 3: Report with Missing or Sex-Specific Ranges",
+  "disclaimer": "Fictional educational sample only - not a real patient report.",
+  "tests": [
+    {
+      "name": "HDL",
+      "value": "52",
+      "unit": "mg/dL",
+      "reference_range": ">40",
+      "review_required": false
+    },
+    {
+      "name": "Triglycerides",
+      "value": "140",
+      "unit": "mg/dL",
+      "reference_range": null,
+      "review_required": true
+    },
+    {
+      "name": "Hematocrit",
+      "value": "41.5",
+      "unit": "%",
+      "reference_range": "M:40-50, F:36-46",
+      "review_required": true
+    }
+  ]
+}

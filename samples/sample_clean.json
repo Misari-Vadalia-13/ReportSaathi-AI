@@ -1,0 +1,49 @@
+{
+  "sample_id": "clean",
+  "title": "Fictional Sample 1: Clean Complete Blood Count & Metabolic Panel",
+  "disclaimer": "Fictional educational sample only - not a real patient report.",
+  "tests": [
+    {
+      "name": "Hemoglobin",
+      "value": "10.5",
+      "unit": "g/dL",
+      "reference_range": "12.0-15.5",
+      "review_required": false
+    },
+    {
+      "name": "WBC",
+      "value": "7,500",
+      "unit": "/cumm",
+      "reference_range": "4,000-11,000",
+      "review_required": false
+    },
+    {
+      "name": "Platelets",
+      "value": "2,50,000",
+      "unit": "/µL",
+      "reference_range": "1,50,000-4,50,000",
+      "review_required": false
+    },
+    {
+      "name": "Fasting Glucose",
+      "value": "118",
+      "unit": "mg/dL",
+      "reference_range": "70-100",
+      "review_required": false
+    },
+    {
+      "name": "Total Cholesterol",
+      "value": "185",
+      "unit": "mg/dL",
+      "reference_range": "<200",
+      "review_required": false
+    },
+    {
+      "name": "Creatinine",
+      "value": "0.9",
+      "unit": "mg/dL",
+      "reference_range": "0.6-1.2",
+      "review_required": false
+    }
+  ]
+}
