@@ -1,7 +1,7 @@
 {
   "sample_id": "cbc",
-  "title": "Fictional Preset 1: Complete Blood Count (CBC) — Educational Sample Only",
-  "disclaimer": "Fictional educational sample only — not a real patient report.",
+  "title": "Fictional Preset 1: Complete Blood Count (CBC) - Educational Sample Only",
+  "disclaimer": "Fictional educational sample only - not a real patient report.",
   "tests": [
     {
       "name": "Hemoglobin",

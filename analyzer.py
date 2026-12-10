@@ -66,13 +66,26 @@ _UNIT_ALIASES: Dict[str, str] = {
     "g%": "g/dl",
     "gm%": "g/dl",
     "mg/dl": "mg/dl",
+    "ng/dl": "ng/dl",
+    "ng/ml": "ng/ml",
+    "pg/ml": "pg/ml",
+    "miu/l": "miu/l",
+    "uiu/ml": "miu/l",
+    "mu/l": "miu/l",
     "mmol/l": "mmol/l",
     "umol/l": "umol/l",
+    "meq/l": "meq/l",
+    "mg/l": "mg/l",
+    "mm/hr": "mm/hr",
+    "mm/1sthr": "mm/hr",
+    "g/l": "g/l",
     "%": "percent",
     "fl": "fl",
     "pg": "pg",
     "u/l": "u/l",
     "iu/l": "u/l",
+    "ratio": "dimensionless",
+    "index": "dimensionless",
 }
 
 
@@ -184,11 +197,32 @@ def parse_reference_range(range_str: Optional[str]) -> Optional[Dict]:
     if not text:
         return None
 
-    # Reject sex-specific, parenthetical, multi-clause, or tiered reference categories
+    # Reject sex-specific, pregnancy/age-specific, parenthetical, multi-clause, or tiered categories
     lower_text = text.lower()
     if any(ch in text for ch in (":", ";", "(", ")")) or any(
         kw in lower_text
-        for kw in ("male", "female", "borderline", "desirable", "optimal", "high risk", "low risk")
+        for kw in (
+            "male",
+            "female",
+            "pregnant",
+            "pregnancy",
+            "trimester",
+            "pediatric",
+            "paediatric",
+            "neonate",
+            "newborn",
+            "child",
+            "adult",
+            "age",
+            "years",
+            "yrs",
+            "borderline",
+            "desirable",
+            "optimal",
+            "high risk",
+            "low risk",
+            "postmenopausal",
+        )
     ):
         return None
     if re.search(r"\b(?:m|f)\b", lower_text):
@@ -249,10 +283,11 @@ def parse_reference_range(range_str: Optional[str]) -> Optional[Dict]:
 _NO_VISUAL = {"eligible": False}
 
 
-def _unknown_result(reason: str, meaning: str) -> Dict:
+def _unknown_result(reason: str, meaning: str, reason_hi: str = "") -> Dict:
     return {
         "status": STATUS_UNKNOWN,
         "reason": reason,
+        "reason_hi": reason_hi or reason,
         "status_meaning": meaning,
         "range_visual": dict(_NO_VISUAL),
     }
@@ -310,6 +345,7 @@ def compare_result(
         return _unknown_result(
             "Missing printed reference range.",
             "A comparison could not be made because no reference range was provided.",
+            "मुद्रित संदर्भ सीमा उपलब्ध नहीं है।",
         )
 
     num_str, val_unit, unit_conflict = _split_value_and_unit(value, unit)
@@ -317,6 +353,7 @@ def compare_result(
         return _unknown_result(
             "Conflicting measurement units.",
             "A comparison could not be made because the measurement units conflict.",
+            "माप की इकाइयाँ परस्पर मेल नहीं खातीं।",
         )
 
     val_num, val_style = parse_number(num_str) if num_str is not None else (None, None)
@@ -324,6 +361,7 @@ def compare_result(
         return _unknown_result(
             "Non-numeric or unreadable measurement value.",
             "A numerical comparison is not available for non-numeric or incomplete values.",
+            "गैर-संख्यात्मक या अपठनीय मान।",
         )
 
     range_spec = parse_reference_range(reference_range)
@@ -332,6 +370,7 @@ def compare_result(
             "Unsupported, invalid, or unresolved reference range format.",
             "A comparison could not be made automatically because the reference range is "
             "tiered, sex-specific, or in an unsupported format.",
+            "असमर्थित, बहु-श्रेणी, लिंग/आयु-विशिष्ट या अमान्य संदर्भ सीमा प्रारूप।",
         )
 
     # Check number notation consistency between value and range
@@ -340,6 +379,7 @@ def compare_result(
             return _unknown_result(
                 "Ambiguous or conflicting decimal/thousands comma notation.",
                 "A comparison could not be made because the number formatting is ambiguous.",
+                "दशमलव या हज़ार-विभाजक प्रारूप अस्पष्ट है।",
             )
 
     # Check unit compatibility
@@ -349,6 +389,7 @@ def compare_result(
         return _unknown_result(
             f"Incompatible units ({val_unit} vs {range_spec['unit']}).",
             "A comparison could not be made because the measurement and reference range use different units.",
+            f"इकाइयाँ मेल नहीं खातीं ({val_unit} बनाम {range_spec['unit']})।",
         )
 
     # Validate supplied unit against known test's expected units when available
@@ -359,6 +400,7 @@ def compare_result(
                 f"Unsupported or invalid unit '{val_unit}' for this test.",
                 f"A comparison could not be made because '{val_unit}' is not a recognized "
                 "measurement unit for this test.",
+                f"इस जांच के लिए '{val_unit}' एक मान्य इकाई नहीं है।",
             )
 
     # Perform deterministic comparison
@@ -391,6 +433,7 @@ def compare_result(
     return {
         "status": status,
         "reason": "Compared against verified printed reference range.",
+        "reason_hi": "सत्यापित मुद्रित संदर्भ सीमा के आधार पर तुलना की गई।",
         "status_meaning": meanings[status],
         "range_visual": _build_range_visual(val_num, range_spec),
     }

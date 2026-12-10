@@ -219,6 +219,7 @@ def analyze_report():
                 "reference_range": raw_range or "Not provided",
                 "status": status,
                 "reason": comparison["reason"],
+                "reason_hi": comparison.get("reason_hi", comparison["reason"]),
                 "status_meaning": comparison["status_meaning"],
                 "range_visual": comparison.get("range_visual", {"eligible": False}),
                 "explanation": explanation,

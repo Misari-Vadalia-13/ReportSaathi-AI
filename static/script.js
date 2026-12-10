@@ -1,5 +1,5 @@
 /**
- * ReportSaathi AI — Frontend Controller
+ * ReportSaathi AI - Frontend Controller
  * Security: All untrusted text is rendered using textContent or input.value.
  * Never uses innerHTML for extracted, sample, or API data.
  */
@@ -13,10 +13,23 @@
 
   const I18N = {
     en: {
+      brandTagline: "Understand your report. Ask better questions.",
       stepUpload: "Upload",
       stepVerify: "Verify",
       stepUnderstand: "Understand",
       uploadHeading: "Your health report, simplified.",
+      heroSubtitle:
+        "Upload a fictional lab report (PDF or image) or enter values manually to see plain-English explanations, range comparisons against your report's printed ranges, and neutral questions for your doctor.",
+      privacyTitle: "Privacy & Demo Notice:",
+      privacyBody:
+        "Demo mode: Upload fictional reports only. Selected documents are sent to Google's Gemini API for processing. Do not upload real patient information.",
+      privacySubtext:
+        "ReportSaathi AI does not permanently save uploaded reports to disk or a database (temporary request buffering may occur during processing). Data handling by external AI providers depends on their applicable policies and service tier.",
+      dropTitle: "Drag and drop your fictional report here",
+      dropHint: "Supports PDF, PNG, JPEG \u2022 Maximum file size: 4 MB",
+      browseBtn: "Browse files",
+      consentLabel:
+        "I confirm this is a fictional/educational report and consent to sending it to Google's Gemini API for text extraction.",
       extractBtn: "Extract & Continue",
       manualBtn: "Enter values manually",
       presetLabel: "Or try an instant fictional sample preset (no AI call required):",
@@ -24,37 +37,85 @@
       presetLipid: "Sample 2: Glucose & Lipid Panel",
       presetThyroid: "Sample 3: Thyroid & Wellness",
       verifyHeading: "Verify report details",
+      verifySubtitle:
+        "Compare extracted values against your report. Fix any highlighted or missing fields before analyzing.",
       backBtn: "Back",
+      originalReportTitle: "Original Report",
+      openPreviewLink: "Open preview in new tab",
+      manualPreviewText: "No document uploaded (Manual Entry Mode).",
+      testValuesTitle: "Test Values",
       addRowBtn: "+ Add row",
+      verifyWarning: "Fields highlighted in amber are missing, ambiguous, or need your review.",
+      thTestName: "Test name",
+      thValue: "Value",
+      thUnit: "Unit",
+      thPrintedRange: "Printed reference range",
+      verifyCheckLabel:
+        "I have reviewed the test names, values, units, and printed reference ranges above.",
       analyzeBtn: "Confirm and analyze",
       resultsHeading: "Your Report Summary",
+      resultsSubtitle:
+        "Educational breakdown based on your verified values and printed reference ranges.",
       editValuesBtn: "Edit values",
       printBtn: "Print / Save PDF",
       deleteDataBtn: "Delete My Data",
+      cardWithin: "Within range",
+      cardBelow: "Below range",
+      cardAbove: "Above range",
+      cardUnknown: "Couldn't compare",
+      overviewTitle: "Overview",
       breakdownTitle: "Test-by-Test Breakdown",
       breakdownHint: "Click any test row to expand plain-English explanations and questions.",
       sortLabel: "Show out-of-range results first",
       thTest: "Test",
       thResult: "Result",
-      thUnit: "Unit",
+      thUnitCol: "Unit",
       thRange: "Printed Reference Range",
       thVisual: "Range Indicator",
       thStatus: "Comparison Status",
       thDetails: "Details",
       relationshipsTitle: "How These Tests Connect",
-      relationshipsHint: "Educational context on how related measurements in this report are commonly viewed together (not a diagnosis).",
+      relationshipsHint:
+        "Educational context on how related measurements in this report are commonly viewed together (not a diagnosis).",
       questionsTitle: "Questions You Can Ask Your Doctor",
       questionsHint: "Neutral discussion prompts to help you prepare for your appointment.",
       copySummaryBtn: "Copy Doctor Summary",
+      disclaimerTitle: "Medical Disclaimer:",
+      disclaimer:
+        "ReportSaathi AI is an educational demonstration and does not provide medical diagnoses, prescriptions, treatment recommendations or clinical decisions. Please discuss your results with a qualified healthcare professional.",
+      deletionTitle: "Data Handling Note:",
+      deletionNote:
+        "Clicking Delete My Data clears all files, values, and results held in this application and your browser. If a document was sent to Google's Gemini API, clearing local data cannot guarantee deletion of information already transmitted to Google.",
       explainBtn: "Explain",
       hideBtn: "Hide",
       whatMeasures: "What does this test measure?",
       whatStatusMeans: "What does the comparison status mean?",
       whatAskDoctor: "What can I ask my doctor?",
       visualUnavailable: "Visual bar unavailable",
+      matchedPrefix: "Matched: ",
+      reasonPrefix: "Reason: ",
+      sourcePrefix: "Source: ",
+      selectedPrefix: "Selected: ",
+      removeRowLabel: "Remove row",
+      errUnsupportedFile: "Unsupported file type. Please choose a PDF, PNG, or JPEG file.",
+      errFileTooLarge: "File is too large. Maximum allowed size is 4 MB.",
+      errExtractionFailed: "Extraction failed. You can enter values manually instead.",
+      errNoTestsDetected: "No laboratory tests were detected in this document. You can add rows manually.",
+      errNetworkExtract: "Network error while extracting document. You can use manual entry instead.",
+      errSampleLoad: "Could not load sample report.",
+      errAnalyzeFailed: "Analysis failed. Please check your entries.",
+      errNetworkAnalyze: "Network error while analyzing results.",
+      errNoGeminiKey:
+        "Gemini API key is not configured on this server yet. Add GEMINI_API_KEY to .env for PDF/image extraction, or use the fictional sample presets / manual entry.",
       clearedMsg: "All report data held in this application and browser has been cleared.",
       copiedMsg: "Doctor summary copied to clipboard.",
-      copyFallbackMsg: "Summary ready — press Ctrl+C if needed.",
+      copyFallbackMsg: "Summary ready - press Ctrl+C if needed.",
+      summaryTitle: "ReportSaathi AI — Doctor Consultation Summary",
+      summaryOutOfRange: "Out-of-range measurements:",
+      summaryUnknown: "Measurements that could not be compared:",
+      summaryQuestions: "Questions to discuss with my doctor:",
+      summaryNone: "- None",
+      summaryPrintedRange: "Printed range: ",
       stageValidating: "Validating selected file...",
       stageReading: "Reading report using Gemini (this may take several seconds). Please keep this page open.",
       stagePreparing: "Preparing extracted information for verification...",
@@ -67,19 +128,34 @@
       },
       statusMeanings: {
         "Within range": "This value falls inside the reference range printed on the report.",
-        "Below range": "This value is lower than the reference range printed on the report. A doctor can explain what this means for you.",
-        "Above range": "This value is higher than the reference range printed on the report. A doctor can explain what this means for you.",
+        "Below range":
+          "This value is lower than the reference range printed on the report. A doctor can explain what this means for you.",
+        "Above range":
+          "This value is higher than the reference range printed on the report. A doctor can explain what this means for you.",
         "Couldn't compare": "A comparison could not be made with the provided information.",
       },
       hiUnavailable: "इस भाषा में व्याख्या उपलब्ध नहीं है। (Explanation unavailable in Hindi.)",
       enUnavailable: "Explanation unavailable.",
-      disclaimer: "ReportSaathi AI is an educational demonstration and does not provide medical diagnoses, prescriptions, treatment recommendations or clinical decisions. Please discuss your results with a qualified healthcare professional.",
+      aiGeneratedBadge: "AI-generated educational summary (not professionally reviewed)",
     },
     hi: {
+      brandTagline: "अपनी रिपोर्ट समझें। बेहतर प्रश्न पूछें।",
       stepUpload: "अपलोड",
       stepVerify: "सत्यापित करें",
       stepUnderstand: "समझें",
       uploadHeading: "आपकी स्वास्थ्य रिपोर्ट, सरल भाषा में।",
+      heroSubtitle:
+        "काल्पनिक लैब रिपोर्ट (PDF या चित्र) अपलोड करें या स्वयं मान दर्ज करें, ताकि सरल व्याख्या, रिपोर्ट की मुद्रित सीमाओं से तुलना और डॉक्टर से पूछने के लिए तटस्थ प्रश्न देख सकें।",
+      privacyTitle: "गोपनीयता और डेमो सूचना:",
+      privacyBody:
+        "डेमो मोड: केवल काल्पनिक रिपोर्ट ही अपलोड करें। चयनित दस्तावेज़ प्रोसेसिंग के लिए Google के Gemini API को भेजे जाते हैं। वास्तविक रोगी जानकारी अपलोड न करें।",
+      privacySubtext:
+        "ReportSaathi AI अपलोड की गई रिपोर्ट को डिस्क या डेटाबेस में स्थायी रूप से सहेजता नहीं है (प्रोसेसिंग के दौरान अस्थायी बफरिंग हो सकती है)। बाहरी AI प्रदाता द्वारा डेटा प्रबंधन उनकी नीतियों पर निर्भर करता है।",
+      dropTitle: "अपनी काल्पनिक रिपोर्ट यहाँ खींचें और छोड़ें",
+      dropHint: "PDF, PNG, JPEG समर्थित • अधिकतम फ़ाइल आकार: 4 MB",
+      browseBtn: "फ़ाइलें चुनें",
+      consentLabel:
+        "मैं पुष्टि करता/करती हूँ कि यह एक काल्पनिक/शैक्षिक रिपोर्ट है और टेक्स्ट निकालने के लिए इसे Google के Gemini API को भेजने की सहमति देता/देती हूँ।",
       extractBtn: "निकालें और आगे बढ़ें",
       manualBtn: "स्वयं मान दर्ज करें",
       presetLabel: "या तुरंत एक काल्पनिक नमूना रिपोर्ट आज़माएँ (बिना AI कॉल के):",
@@ -87,43 +163,91 @@
       presetLipid: "नमूना 2: ग्लूकोज और लिपिड पैनल",
       presetThyroid: "नमूना 3: थायरॉइड और सामान्य स्वास्थ्य",
       verifyHeading: "रिपोर्ट विवरण सत्यापित करें",
+      verifySubtitle:
+        "अपनी मूल रिपोर्ट से निकाले गए मानों का मिलान करें। विश्लेषण से पहले हाइलाइट किए गए या छूटे हुए फ़ील्ड सुधारें।",
       backBtn: "वापस",
+      originalReportTitle: "मूल रिपोर्ट",
+      openPreviewLink: "नए टैब में पूर्वावलोकन खोलें",
+      manualPreviewText: "कोई दस्तावेज़ अपलोड नहीं किया गया (मैनुअल प्रविष्टि मोड)।",
+      testValuesTitle: "जांच के मान",
       addRowBtn: "+ पंक्ति जोड़ें",
+      verifyWarning: "पीले रंग में हाइलाइट किए गए फ़ील्ड अधूरे, अस्पष्ट या समीक्षा के लिए चिह्नित हैं।",
+      thTestName: "जांच का नाम",
+      thValue: "मान",
+      thUnit: "इकाई",
+      thPrintedRange: "मुद्रित संदर्भ सीमा",
+      verifyCheckLabel:
+        "मैंने ऊपर दिए गए जांच के नाम, मान, इकाइयाँ और मुद्रित संदर्भ सीमाएँ देख ली हैं।",
       analyzeBtn: "पुष्टि करें और विश्लेषण करें",
       resultsHeading: "आपकी रिपोर्ट का सारांश",
+      resultsSubtitle: "आपके सत्यापित मानों और मुद्रित संदर्भ सीमाओं पर आधारित शैक्षिक विवरण।",
       editValuesBtn: "मान संपादित करें",
       printBtn: "प्रिंट / PDF सहेजें",
       deleteDataBtn: "मेरा डेटा हटाएं",
+      cardWithin: "संदर्भ सीमा के भीतर",
+      cardBelow: "सीमा से कम",
+      cardAbove: "सीमा से अधिक",
+      cardUnknown: "तुलना संभव नहीं",
+      overviewTitle: "सारांश",
       breakdownTitle: "जांच-वार विवरण",
-      breakdownHint: "सरल व्याख्या और डॉक्टर से पूछने वाले प्रश्न देखने के लिए किसी भी पंक्ति पर क्लिक करें।",
+      breakdownHint:
+        "सरल व्याख्या और डॉक्टर से पूछने वाले प्रश्न देखने के लिए किसी भी पंक्ति पर क्लिक करें।",
       sortLabel: "सीमा से बाहर के परिणाम पहले दिखाएं",
       thTest: "जांच",
       thResult: "परिणाम",
-      thUnit: "इकाई",
+      thUnitCol: "इकाई",
       thRange: "मुद्रित संदर्भ सीमा",
       thVisual: "सीमा संकेतक",
       thStatus: "तुलना स्थिति",
       thDetails: "विवरण",
       relationshipsTitle: "ये जांच आपस में कैसे जुड़ी हैं",
-      relationshipsHint: "इस रिपोर्ट में संबंधित मापों को एक साथ कैसे देखा जाता है, इसकी शैक्षिक जानकारी (यह निदान नहीं है)।",
+      relationshipsHint:
+        "इस रिपोर्ट में संबंधित मापों को एक साथ कैसे देखा जाता है, इसकी शैक्षिक जानकारी (यह निदान नहीं है)।",
       questionsTitle: "डॉक्टर से पूछने के लिए प्रश्न",
       questionsHint: "अपनी डॉक्टर अपॉइंटमेंट की तैयारी के लिए तटस्थ चर्चा प्रश्न।",
       copySummaryBtn: "डॉक्टर सारांश कॉपी करें",
+      disclaimerTitle: "चिकित्सा अस्वीकरण:",
+      disclaimer:
+        "ReportSaathi AI एक शैक्षिक प्रदर्शन है और यह चिकित्सा निदान, प्रिस्क्रिप्शन, उपचार सलाह या नैदानिक निर्णय प्रदान नहीं करता है। कृपया अपने परिणामों पर योग्य चिकित्सक से चर्चा करें।",
+      deletionTitle: "डेटा प्रबंधन सूचना:",
+      deletionNote:
+        "\"मेरा डेटा हटाएं\" पर क्लिक करने से इस एप्लिकेशन और आपके ब्राउज़र में मौजूद सभी फ़ाइलें, मान और परिणाम हट जाते हैं। यदि कोई दस्तावेज़ Google के Gemini API को भेजा गया था, तो स्थानीय डेटा हटाने से Google को भेजी जा चुकी जानकारी का हटना सुनिश्चित नहीं किया जा सकता।",
       explainBtn: "व्याख्या देखें",
       hideBtn: "छिपाएं",
       whatMeasures: "यह जांच क्या मापती है?",
       whatStatusMeans: "तुलना स्थिति का क्या अर्थ है?",
       whatAskDoctor: "मैं अपने डॉक्टर से क्या पूछ सकता/सकती हूँ?",
       visualUnavailable: "दृश्य बार उपलब्ध नहीं",
+      matchedPrefix: "मिलान: ",
+      reasonPrefix: "कारण: ",
+      sourcePrefix: "स्रोत: ",
+      selectedPrefix: "चयनित: ",
+      removeRowLabel: "पंक्ति हटाएं",
+      errUnsupportedFile: "असमर्थित फ़ाइल प्रकार। कृपया PDF, PNG, या JPEG फ़ाइल चुनें।",
+      errFileTooLarge: "फ़ाइल बहुत बड़ी है। अधिकतम अनुमत आकार 4 MB है।",
+      errExtractionFailed: "रिपोर्ट निकालने में समस्या हुई। आप इसके बजाय स्वयं मान दर्ज कर सकते हैं।",
+      errNoTestsDetected: "इस दस्तावेज़ में कोई लैब जांच नहीं मिली। आप पंक्तियाँ स्वयं जोड़ सकते हैं।",
+      errNetworkExtract: "दस्तावेज़ निकालते समय नेटवर्क त्रुटि। आप मैनुअल प्रविष्टि का उपयोग कर सकते हैं।",
+      errSampleLoad: "नमूना रिपोर्ट लोड नहीं हो सकी।",
+      errAnalyzeFailed: "विश्लेषण विफल रहा। कृपया अपनी प्रविष्टियाँ जांचें।",
+      errNetworkAnalyze: "परिणामों का विश्लेषण करते समय नेटवर्क त्रुटि।",
+      errNoGeminiKey:
+        "इस सर्वर पर Gemini API कुंजी कॉन्फ़िगर नहीं है। PDF/चित्र निकालने के लिए .env में GEMINI_API_KEY जोड़ें, या काल्पनिक नमूना/मैनुअल प्रविष्टि का उपयोग करें।",
       clearedMsg: "इस एप्लिकेशन और ब्राउज़र में मौजूद सभी रिपोर्ट डेटा हटा दिया गया है।",
       copiedMsg: "डॉक्टर सारांश क्लिपबोर्ड पर कॉपी हो गया।",
       copyFallbackMsg: "सारांश कॉपी के लिए तैयार है।",
+      summaryTitle: "ReportSaathi AI — डॉक्टर परामर्श सारांश",
+      summaryOutOfRange: "संदर्भ सीमा से बाहर के माप:",
+      summaryUnknown: "जिन मापों की तुलना नहीं हो सकी:",
+      summaryQuestions: "डॉक्टर से चर्चा करने के लिए प्रश्न:",
+      summaryNone: "- कोई नहीं",
+      summaryPrintedRange: "मुद्रित सीमा: ",
       stageValidating: "चयनित फ़ाइल की जांच की जा रही है...",
       stageReading: "Gemini से रिपोर्ट पढ़ी जा रही है (इसमें कुछ सेकंड लग सकते हैं)। कृपया यह पेज खुला रखें।",
       stagePreparing: "सत्यापन के लिए निकाली गई जानकारी तैयार की जा रही है...",
       stageAnalyzing: "संदर्भ सीमाओं की तुलना और व्याख्या तैयार की जा रही है...",
       statusLabels: {
-        "Within range": "सामान्य सीमा में",
+        "Within range": "संदर्भ सीमा के भीतर",
         "Below range": "सीमा से कम",
         "Above range": "सीमा से अधिक",
         "Couldn't compare": "तुलना संभव नहीं",
@@ -136,7 +260,7 @@
       },
       hiUnavailable: "इस भाषा में व्याख्या उपलब्ध नहीं है। (Explanation unavailable in Hindi.)",
       enUnavailable: "Explanation unavailable.",
-      disclaimer: "ReportSaathi AI एक शैक्षिक प्रदर्शन है और यह चिकित्सा निदान, प्रिस्क्रिप्शन, उपचार सलाह या नैदानिक निर्णय प्रदान नहीं करता है। कृपया अपने परिणामों पर योग्य चिकित्सक से चर्चा करें।",
+      aiGeneratedBadge: "AI-जनित शैक्षिक सारांश (चिकित्सक द्वारा समीक्षित नहीं)",
     },
   };
 
@@ -145,6 +269,7 @@
     currentScreen: 1,
     selectedFile: null,
     objectUrl: null,
+    sampleTitle: null,
     rows: [],
     lastResults: null,
     requestToken: 0,
@@ -153,7 +278,6 @@
     isAnalyzing: false,
   };
 
-  // Elements
   const dropZone = document.getElementById("drop-zone");
   const fileInput = document.getElementById("file-input");
   const browseBtn = document.getElementById("browse-btn");
@@ -204,21 +328,18 @@
       }
     });
 
-    const idMap = {
-      "upload-heading": "uploadHeading",
-      "verify-heading": "verifyHeading",
-      "back-to-upload-btn": "backBtn",
-      "add-row-btn": "addRowBtn",
-      "analyze-btn": "analyzeBtn",
-      "results-heading": "resultsHeading",
-      "edit-values-btn": "editValuesBtn",
-      "print-btn": "printBtn",
-      "delete-data-btn": "deleteDataBtn",
-    };
-    Object.keys(idMap).forEach((id) => {
-      const el = document.getElementById(id);
-      if (el) el.textContent = t(idMap[id]);
-    });
+    if (state.selectedFile) {
+      selectedFileLabel.textContent =
+        t("selectedPrefix") + state.selectedFile.name + " (" + (state.selectedFile.size / 1024).toFixed(1) + " KB)";
+    }
+
+    if (!state.selectedFile && !state.sampleTitle) {
+      clearPreview();
+    }
+
+    if (state.rows.length > 0 && state.currentScreen === 2) {
+      renderVerifyTable();
+    }
 
     if (state.lastResults) {
       renderResults(state.lastResults);
@@ -277,7 +398,7 @@
     previewContainer.textContent = "";
     const p = document.createElement("p");
     p.className = "muted-text";
-    p.textContent = "No document uploaded (Manual Entry Mode).";
+    p.textContent = t("manualPreviewText");
     previewContainer.appendChild(p);
     openPreviewLink.classList.add("hidden");
     openPreviewLink.removeAttribute("href");
@@ -313,16 +434,18 @@
 
     const typeOk = ALLOWED_TYPES.has(file.type) || ALLOWED_EXT_RE.test(file.name);
     if (!typeOk) {
-      showAlert("Unsupported file type. Please choose a PDF, PNG, or JPEG file.", "error");
+      showAlert(t("errUnsupportedFile"), "error");
       return;
     }
     if (file.size > MAX_BYTES) {
-      showAlert("File is too large. Maximum allowed size is 4 MB.", "error");
+      showAlert(t("errFileTooLarge"), "error");
       return;
     }
 
     state.selectedFile = file;
-    selectedFileLabel.textContent = "Selected: " + file.name + " (" + (file.size / 1024).toFixed(1) + " KB)";
+    state.sampleTitle = null;
+    selectedFileLabel.textContent =
+      t("selectedPrefix") + file.name + " (" + (file.size / 1024).toFixed(1) + " KB)";
     selectedFileLabel.classList.remove("hidden");
     updateExtractButton();
   }
@@ -361,7 +484,7 @@
         input.type = "text";
         input.className = "edit-input";
         input.placeholder = f.placeholder;
-        input.setAttribute("aria-label", f.placeholder.replace("e.g., ", "") + " for row " + (idx + 1));
+        input.setAttribute("aria-label", f.placeholder.replace("e.g., ", "") + " #" + (idx + 1));
         input.value = row[f.key] || "";
 
         if ((row.review_required && !row[f.key]) || (f.required && !row[f.key])) {
@@ -385,8 +508,8 @@
       const delBtn = document.createElement("button");
       delBtn.type = "button";
       delBtn.className = "remove-row-btn";
-      delBtn.title = "Remove row";
-      delBtn.setAttribute("aria-label", "Remove row");
+      delBtn.title = t("removeRowLabel");
+      delBtn.setAttribute("aria-label", t("removeRowLabel"));
       delBtn.textContent = "\u00d7";
       delBtn.addEventListener("click", () => {
         state.rows.splice(idx, 1);
@@ -438,7 +561,7 @@
     wrap.className = "range-visual-wrap";
     wrap.setAttribute(
       "aria-label",
-      "Value " + test.value + (test.unit ? " " + test.unit : "") + ", printed range " + rv.low + " to " + rv.high
+      test.value + (test.unit ? " " + test.unit : "") + " (" + rv.low + " - " + rv.high + ")"
     );
 
     const track = document.createElement("div");
@@ -459,8 +582,10 @@
     const bounds = document.createElement("div");
     bounds.className = "range-bounds";
     const lowSpan = document.createElement("span");
+    lowSpan.className = "range-bound-low";
     lowSpan.textContent = String(rv.low);
     const highSpan = document.createElement("span");
+    highSpan.className = "range-bound-high";
     highSpan.textContent = String(rv.high);
     bounds.appendChild(lowSpan);
     bounds.appendChild(highSpan);
@@ -505,7 +630,7 @@
         const sub = document.createElement("div");
         sub.className = "muted-text";
         sub.style.fontSize = "12px";
-        sub.textContent = "Matched: " + test.canonical_name;
+        sub.textContent = t("matchedPrefix") + test.canonical_name;
         tdName.appendChild(sub);
       }
       tr.appendChild(tdName);
@@ -544,7 +669,6 @@
       tdToggle.appendChild(toggleBtn);
       tr.appendChild(tdToggle);
 
-      // Expandable detail row
       const detailTr = document.createElement("tr");
       detailTr.className = "detail-row hidden";
       const detailTd = document.createElement("td");
@@ -573,12 +697,12 @@
         link.className = "preview-link";
         link.style.display = "inline-block";
         link.style.marginTop = "6px";
-        link.textContent = "Source: " + test.source_name;
+        link.textContent = t("sourcePrefix") + test.source_name;
         b1.appendChild(link);
       } else if (test.ai_generated_explanation && state.lang === "en") {
         const badge = document.createElement("span");
         badge.className = "ai-badge";
-        badge.textContent = "AI-generated educational summary (not professionally reviewed)";
+        badge.textContent = t("aiGeneratedBadge");
         b1.appendChild(badge);
       }
       grid.appendChild(b1);
@@ -598,7 +722,8 @@
         const pReason = document.createElement("p");
         pReason.className = "muted-text";
         pReason.style.marginTop = "4px";
-        pReason.textContent = "Reason: " + test.reason;
+        const rText = state.lang === "hi" && test.reason_hi ? test.reason_hi : test.reason;
+        pReason.textContent = t("reasonPrefix") + rText;
         b2.appendChild(pReason);
       }
       grid.appendChild(b2);
@@ -640,7 +765,6 @@
       resultsTbody.appendChild(detailTr);
     });
 
-    // Educational Test Relationships
     const rels = data.relationships || [];
     relationshipsList.textContent = "";
     if (rels.length > 0) {
@@ -664,7 +788,6 @@
       relationshipsCard.classList.add("hidden");
     }
 
-    // Doctor Questions
     doctorQuestionsList.textContent = "";
     const dqList =
       state.lang === "hi" && data.doctor_questions_hi
@@ -680,6 +803,7 @@
   function buildDoctorSummaryText() {
     if (!state.lastResults) return "";
     const tests = state.lastResults.tests || [];
+    const statusMap = I18N[state.lang].statusLabels;
     const outOfRange = tests.filter((x) => x.status === "Below range" || x.status === "Above range");
     const unknown = tests.filter((x) => x.status === "Couldn't compare");
     const dqList =
@@ -687,32 +811,32 @@
         ? state.lastResults.doctor_questions_hi
         : state.lastResults.doctor_questions || [];
 
-    const lines = ["ReportSaathi AI — Doctor Consultation Summary", ""];
-    lines.push("Out-of-range measurements:");
+    const lines = [t("summaryTitle"), ""];
+    lines.push(t("summaryOutOfRange"));
     if (outOfRange.length === 0) {
-      lines.push("- None");
+      lines.push(t("summaryNone"));
     } else {
       outOfRange.forEach((x) => {
         lines.push(
           "- " + x.original_name + ": " + x.value + (x.unit ? " " + x.unit : "") +
-          " (Printed range: " + x.reference_range + ") [" + x.status + "]"
+          " (" + t("summaryPrintedRange") + x.reference_range + ") [" + (statusMap[x.status] || x.status) + "]"
         );
       });
     }
     lines.push("");
-    lines.push("Measurements that could not be compared:");
+    lines.push(t("summaryUnknown"));
     if (unknown.length === 0) {
-      lines.push("- None");
+      lines.push(t("summaryNone"));
     } else {
       unknown.forEach((x) => {
         lines.push(
           "- " + x.original_name + ": " + x.value + (x.unit ? " " + x.unit : "") +
-          " (Printed range: " + x.reference_range + ")"
+          " (" + t("summaryPrintedRange") + x.reference_range + ")"
         );
       });
     }
     lines.push("");
-    lines.push("Questions to discuss with my doctor:");
+    lines.push(t("summaryQuestions"));
     dqList.slice(0, 3).forEach((q) => lines.push("- " + q));
     lines.push("");
     lines.push(t("disclaimer"));
@@ -757,6 +881,7 @@
     }
 
     state.selectedFile = null;
+    state.sampleTitle = null;
     state.rows = [];
     state.lastResults = null;
     state.isExtracting = false;
@@ -862,7 +987,7 @@
       if (myToken !== state.requestToken) return;
 
       if (!resp.ok) {
-        showAlert(data.error || "Extraction failed. You can enter values manually instead.", "error");
+        showAlert(data.error || t("errExtractionFailed"), "error");
         return;
       }
 
@@ -876,7 +1001,7 @@
 
       if (state.rows.length === 0) {
         state.rows = [{ name: "", value: "", unit: "", reference_range: "", review_required: true }];
-        showAlert("No laboratory tests were detected in this document. You can add rows manually.", "info");
+        showAlert(t("errNoTestsDetected"), "info");
       }
 
       renderPreview(state.selectedFile);
@@ -886,7 +1011,7 @@
     } catch (err) {
       if (err && err.name === "AbortError") return;
       if (myToken !== state.requestToken) return;
-      showAlert("Network error while extracting document. You can use manual entry instead.", "error");
+      showAlert(t("errNetworkExtract"), "error");
     } finally {
       state.isExtracting = false;
       extractBtn.removeAttribute("aria-busy");
@@ -908,15 +1033,16 @@
         if (myToken !== state.requestToken) return;
 
         if (!resp.ok) {
-          showAlert(data.error || "Could not load sample report.", "error");
+          showAlert(data.error || t("errSampleLoad"), "error");
           return;
         }
 
         clearPreview();
+        state.sampleTitle = data.title || "Fictional Sample Report";
         previewContainer.textContent = "";
         const p = document.createElement("p");
         p.className = "muted-text";
-        p.textContent = data.title || "Fictional Sample Report";
+        p.textContent = state.sampleTitle;
         previewContainer.appendChild(p);
 
         state.rows = (data.tests || []).map((tItem) => ({
@@ -930,13 +1056,14 @@
         renderVerifyTable();
         showScreen(2);
       } catch (_err) {
-        showAlert("Failed to load sample report.", "error");
+        showAlert(t("errSampleLoad"), "error");
       }
     });
   });
 
   manualBtn.addEventListener("click", () => {
     showAlert("");
+    state.sampleTitle = null;
     clearPreview();
     state.rows = [{ name: "", value: "", unit: "", reference_range: "", review_required: false }];
     resetVerification();
@@ -963,7 +1090,6 @@
     showAlert("");
     analyzeBtn.setAttribute("aria-busy", "true");
     analyzeBtn.disabled = true;
-    const origText = analyzeBtn.textContent;
     analyzeBtn.textContent = t("stageAnalyzing");
 
     const myToken = ++state.requestToken;
@@ -977,7 +1103,7 @@
       if (myToken !== state.requestToken) return;
 
       if (!resp.ok) {
-        showAlert(data.error || "Analysis failed. Please check your entries.", "error");
+        showAlert(data.error || t("errAnalyzeFailed"), "error");
         updateAnalyzeButton();
         return;
       }
@@ -986,12 +1112,12 @@
       showScreen(3);
     } catch (_err) {
       if (myToken !== state.requestToken) return;
-      showAlert("Network error while analyzing results.", "error");
+      showAlert(t("errNetworkAnalyze"), "error");
       updateAnalyzeButton();
     } finally {
       state.isAnalyzing = false;
       analyzeBtn.removeAttribute("aria-busy");
-      analyzeBtn.textContent = origText;
+      analyzeBtn.textContent = t("analyzeBtn");
       updateAnalyzeButton();
     }
   });
@@ -1016,15 +1142,11 @@
   printBtn.addEventListener("click", () => window.print());
   deleteDataBtn.addEventListener("click", deleteAllData);
 
-  // Check if Gemini is configured so users get clear guidance before uploading
   fetch("/health")
     .then((r) => (r.ok ? r.json() : null))
     .then((h) => {
       if (h && h.gemini_configured === false) {
-        showAlert(
-          "Gemini API key is not configured on this server yet. Add GEMINI_API_KEY to .env for PDF/image extraction, or use the fictional sample presets / manual entry.",
-          "info"
-        );
+        showAlert(t("errNoGeminiKey"), "info");
       }
     })
     .catch(() => {});

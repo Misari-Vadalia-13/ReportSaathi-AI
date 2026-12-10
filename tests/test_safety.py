@@ -382,3 +382,30 @@ def test_sample_presets_work_without_gemini_key(client, monkeypatch, preset_id):
     assert len(data["doctor_questions_hi"]) >= 2
     assert len(data["relationships"]) >= 1
     assert data["tests"][0]["explanation_hi"] is not None
+
+
+def test_bilingual_hindi_within_range_terminology_and_dimensionless_mentzer(client):
+    root = Path(__file__).resolve().parent.parent
+    script_text = (root / "static" / "script.js").read_text(encoding="utf-8")
+    assert "संदर्भ सीमा के भीतर" in script_text
+    assert "सामान्य सीमा में" not in script_text
+
+    res = client.post(
+        "/api/analyze",
+        json={
+            "verified": True,
+            "tests": [
+                {"name": "Mentzer index", "value": "14.2", "unit": "", "reference_range": "13.0-18.0"},
+                {"name": "Vit D (25-OH)", "value": "28", "unit": "ng/dL", "reference_range": "30-100 ng/mL"},
+            ],
+        },
+    )
+    assert res.status_code == 200
+    tests = res.get_json()["tests"]
+    assert tests[0]["canonical_name"] == "Mentzer Index"
+    assert tests[0]["status"] == "Within range"
+    assert tests[0]["range_visual"]["eligible"] is True
+    assert tests[1]["canonical_name"] == "Vitamin D"
+    assert tests[1]["status"] == "Couldn't compare"
+    assert tests[1]["range_visual"]["eligible"] is False
+    assert tests[1]["reason_hi"]

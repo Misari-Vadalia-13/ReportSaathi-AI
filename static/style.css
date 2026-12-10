@@ -748,10 +748,24 @@ h1, h2, h3 {
 .marker-above { background: #D97706; }
 
 .range-bounds {
-  display: flex;
-  justify-content: space-between;
+  position: relative;
+  height: 15px;
   font-size: 11px;
   color: var(--text-muted);
+}
+
+.range-bound-low {
+  position: absolute;
+  left: 25%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.range-bound-high {
+  position: absolute;
+  left: 75%;
+  transform: translateX(-50%);
+  white-space: nowrap;
 }
 
 .range-na {

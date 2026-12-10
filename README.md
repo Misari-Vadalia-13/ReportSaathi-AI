@@ -15,7 +15,7 @@
   <img src="https://img.shields.io/badge/Gemini-3.5_Flash--Lite-0E7490?style=flat-square&logo=google&logoColor=white" alt="Gemini 3.5 Flash-Lite" />
   <img src="https://img.shields.io/badge/JavaScript-Vanilla-0B3C49?style=flat-square&logo=javascript&logoColor=white" alt="Vanilla JavaScript" />
   <img src="https://img.shields.io/badge/Vercel-Live_Deployment-000000?style=flat-square&logo=vercel&logoColor=white" alt="Vercel Live Deployment" />
-  <img src="https://img.shields.io/badge/Tests-61_Passed-14533B?style=flat-square" alt="61 Tests Passed" />
+  <img src="https://img.shields.io/badge/Tests-89_Passed-14533B?style=flat-square" alt="89 Tests Passed" />
   <img src="https://img.shields.io/badge/Hackathon-PromptWars_%C3%97_7Blocks-1E407A?style=flat-square" alt="PromptWars x 7Blocks" />
 </p>
 
@@ -60,7 +60,7 @@ Laboratory reports are written for clinicians -packed with abbreviations (`TLC`,
 - **Deterministic Reference Range Analysis:** Evaluates intervals (`70-100`, `70 to 100`), Unicode dashes, inequalities (`<200`, `<=200`, `>40`, `>=40`), and `Up to 5.0`.
 - **Indian & Western Number Grouping:** Supports `2,50,000` (Indian), `7,500` (Western), and `4,8` (decimal-comma) while rejecting conflicting notations.
 - **Medical Unit & Scale Validation:** Normalizes equivalent count units (`/cumm`, `/µL`, `cells/µL`) and standard SI equivalents (`10^9/L` = `10^3/µL`, `10^12/L` = `10^6/µL`) without cross-scale conversion, and rejects invalid test units (e.g., `g/bl` for Hemoglobin).
-- **Plain-English Explanations:** Covers 15 common tests in [`knowledge.py`](knowledge.py) with MedlinePlus educational links.
+- **Plain-English Explanations:** Covers 35 common laboratory tests in [`knowledge.py`](knowledge.py) (with English & Hindi explanations and MedlinePlus links), using conservative punctuation normalization while keeping clinically distinct tests separate (e.g., `RDW-CV` vs `RDW-SD`, `Total Calcium` vs `Ionized Calcium`, `Free T4` vs `Total T4`).
 - **Neutral Doctor Questions:** Fixed, non-diagnostic discussion prompts tailored to the report's computed summary counts.
 - **Privacy & Deletion Controls:** Prominent demo warning, explicit consent checkbox, no persistent storage, and **Delete My Data** with `AbortController` + object-URL revocation.
 - **Manual-Entry Fallback & Fictional Samples:** Works completely offline without Gemini via manual entry or 4 built-in fictional sample reports.
@@ -250,14 +250,15 @@ ReportSaathi AI is deployed on Vercel's native Python Flask runtime at **[https:
 ## 12. Testing and Quality Assurance
 
 <details open>
-<summary><strong>Automated Test Suite: 61 Passed, 0 Failed, 0 Skipped (<code>pytest -v</code>)</strong></summary>
+<summary><strong>Automated Test Suite: 89 Passed, 0 Failed, 0 Skipped (<code>pytest -v</code>)</strong></summary>
 
-- **Unit Tests ([`tests/test_analyzer.py`](tests/test_analyzer.py)) - 35 passed:**
-  - Range boundaries (`70` in `70-100`, `200` in `<200`, `<=200`, `>40`, `>=40`, `Up to 5.0`, Unicode en-dash `70 - 100`).
-  - Indian (`2,50,000`), Western (`7,500`), and decimal-comma (`4,8`) number parsing, plus conflicting comma-style rejection.
-  - Unit normalization (`/cumm` vs `/µL`, `10^9/L` = `10^3/µL`, `10^12/L` = `10^6/µL`), scale separation (`250000 /cumm` vs `150-450 10^3/µL`, `10^9/L` vs `/mm3`, `g/L` vs `g/dL`), invalid unit rejection (`g/bl` for Hemoglobin), multi-interval/sex-specific ranges (`13-17 (M) 12-15 (F)`), alias lookup, and factual summary generation.
-- **Integration & Security Tests ([`tests/test_safety.py`](tests/test_safety.py)) - 26 passed (mocked Gemini):**
-  - `GET /`, `GET /health`, `GET /api/sample` (all 4 fictional samples), `POST /api/analyze` manual workflow, verification gate, XSS/prompt-injection handling, `POST /api/extract` consent/signature/4 MB checks, mocked PDF/PNG/JPEG pipeline, 429/504 timeout handling, 1-retry on transient 503, malformed JSON/empty AI responses, rate limiters on `/api/extract` and `/api/analyze`, deduplicated/capped unknown-test lookups (8s budget, max 5), and unknown-test safety filter.
+- **Unit Tests ([`tests/test_analyzer.py`](tests/test_analyzer.py)) - 56 passed:**
+  - Range boundaries, Indian/Western/decimal-comma grouping, conflicting comma styles, multi-interval/sex/pregnancy/age categories (`13-17 (M) 12-15 (F)`, `Pregnant: 11.0-14.0`).
+  - Visual range bar eligibility & equal boundaries; educational test-group relationships (`find_test_relationships`).
+  - Unit normalization (`/cumm` vs `/µL`, `10^9/L` = `10^3/µL`, `10^12/L` = `10^6/µL`), conflicting units (`ng/dL` vs `ng/mL`), dimensionless `Mentzer Index`, and all 14 laboratory alias formats (`M.C.V.`, `P.C.V. (HCT)`, `R.D.W.-CV`, `Total W.B.C. Count`, etc.) without merging distinct tests (`RDW-CV` vs `RDW-SD`, `Total Calcium` vs `Ionized Calcium`, `Free T4` vs `Total T4`).
+  - Complete bilingual (`explanation` + `explanation_hi`) and MedlinePlus URL validation across all 35 curated tests.
+- **Integration & Security Tests ([`tests/test_safety.py`](tests/test_safety.py)) - 33 passed (mocked Gemini):**
+  - `GET /`, `GET /health`, `GET /api/sample` (all 3 instant presets + 4 edge-case samples), offline preset analysis without `GEMINI_API_KEY`, Hindi terminology check (`संदर्भ सीमा के भीतर`), `POST /api/analyze` manual workflow, verification gate, XSS/prompt-injection handling, `POST /api/extract` consent/signature/4 MB checks, mocked PDF/PNG/JPEG pipeline, 429/504 timeout handling, 1-retry on transient 503, malformed JSON/empty AI responses, rate limiters, deduplicated/capped unknown-test lookups, and unknown-test safety filter.
 
 </details>
 
@@ -298,7 +299,7 @@ ReportSaathi AI is deployed on Vercel's native Python Flask runtime at **[https:
 
 ## 14. Assumptions, Limitations & Future Roadmap
 
-- **Current Limitations:** Sex-specific/tiered ranges (`M:13-17, F:12-15`) and cross-scale unit conversions (`/cumm` vs `10^3/µL`) intentionally return `Couldn't compare`; built-in dictionary covers 15 common lab tests; uploads are capped at 4 MB for Vercel serverless payload limits; in-memory rate limiting resets per serverless instance; demo-only fictional data restriction.
+- **Current Limitations:** Sex-specific/tiered ranges (`M:13-17, F:12-15`) and cross-scale unit conversions (`/cumm` vs `10^3/µL`) intentionally return `Couldn't compare`; built-in dictionary covers 35 common lab tests; uploads are capped at 4 MB for Vercel serverless payload limits; in-memory rate limiting resets per serverless instance; demo-only fictional data restriction.
 - **Future Roadmap (Not Yet Implemented):** Optional user-selected sex/age context for multi-tier ranges, expanded multi-panel test dictionary, and automated Playwright/axe-core accessibility tests in CI.
 
 ---

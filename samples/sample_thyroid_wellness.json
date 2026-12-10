@@ -1,7 +1,7 @@
 {
   "sample_id": "thyroid_wellness",
-  "title": "Fictional Preset 3: Thyroid and General Wellness Panel — Educational Sample Only",
-  "disclaimer": "Fictional educational sample only — not a real patient report.",
+  "title": "Fictional Preset 3: Thyroid and General Wellness Panel - Educational Sample Only",
+  "disclaimer": "Fictional educational sample only - not a real patient report.",
   "tests": [
     {
       "name": "TSH",

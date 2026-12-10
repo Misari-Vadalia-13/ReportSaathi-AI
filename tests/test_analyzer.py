@@ -10,7 +10,7 @@ from analyzer import (
     build_factual_summary,
     compare_result,
 )
-from knowledge import find_test_relationships, lookup_test
+from knowledge import TESTS_KNOWLEDGE, find_test_relationships, lookup_test
 
 
 @pytest.mark.parametrize(
@@ -51,6 +51,10 @@ from knowledge import find_test_relationships, lookup_test
         ("4.8", "10^12/L", "4.0-5.5 10^6/\u00b5L", STATUS_WITHIN),
         ("135", "g/L", "12.0-15.5 g/dL", STATUS_UNKNOWN),
         ("7.5", "10^9/L", "4000-11000 /mm3", STATUS_UNKNOWN),
+        # Issue 3: conflicting Vitamin D units, pregnancy/age categories, dimensionless Mentzer Index
+        ("28", "ng/dL", "30-100 ng/mL", STATUS_UNKNOWN),
+        ("11.5", "g/dL", "Pregnant: 11.0-14.0", STATUS_UNKNOWN),
+        ("14.2", "", "13.0-18.0", STATUS_WITHIN),
     ],
 )
 def test_compare_result(value, unit, ref_range, expected):
@@ -121,3 +125,48 @@ def test_find_test_relationships():
     assert "lipid_group" not in ids
 
     assert find_test_relationships(["Hemoglobin"]) == []
+
+
+@pytest.mark.parametrize(
+    "raw_name,expected_canonical",
+    [
+        ("Haemoglobin", "Hemoglobin"),
+        ("Total W.B.C. Count", "WBC"),
+        ("RBC Count", "RBC"),
+        ("P.C.V. (HCT)", "Hematocrit"),
+        ("M.C.V.", "MCV"),
+        ("M.C.H.", "MCH"),
+        ("M.C.H.C.", "MCHC"),
+        ("R.D.W.-CV", "RDW-CV"),
+        ("Platelet Count", "Platelets"),
+        ("Mentzer index", "Mentzer Index"),
+        ("Serum Calcium (Total)", "Total Calcium"),
+        ("TSH (Ultrasensitive)", "TSH"),
+        ("Vitamin B12 Level", "Vitamin B12"),
+        ("Vit D (25-OH)", "Vitamin D"),
+    ],
+)
+def test_14_reported_aliases_and_distinct_tests(raw_name, expected_canonical):
+    entry = lookup_test(raw_name)
+    assert entry is not None
+    assert entry["canonical_name"] == expected_canonical
+    assert entry["explanation"]
+    assert entry["explanation_hi"]
+
+
+def test_clinically_distinct_tests_not_merged():
+    assert lookup_test("RDW-CV")["canonical_name"] == "RDW-CV"
+    assert lookup_test("RDW-SD")["canonical_name"] == "RDW-SD"
+    assert lookup_test("Total Calcium")["canonical_name"] == "Total Calcium"
+    assert lookup_test("Ionized Calcium")["canonical_name"] == "Ionized Calcium"
+    assert lookup_test("Free T4")["canonical_name"] == "Free T4"
+    assert lookup_test("Total T4")["canonical_name"] == "Total T4"
+
+
+def test_all_knowledge_entries_complete():
+    assert len(TESTS_KNOWLEDGE) >= 35
+    for entry in TESTS_KNOWLEDGE:
+        assert entry["canonical_name"]
+        assert entry["explanation"]
+        assert entry["explanation_hi"]
+        assert entry["source_url"].startswith("https://medlineplus.gov/")

@@ -1,6 +1,5 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -10,7 +9,6 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
 </head>
-
 <body>
   <header class="app-header">
     <div class="container header-inner">
@@ -18,7 +16,7 @@
         <div class="brand-mark" aria-hidden="true">RS</div>
         <div>
           <span class="brand-name">ReportSaathi AI</span>
-          <span class="brand-tagline">Understand your report. Ask better questions.</span>
+          <span class="brand-tagline" data-i18n="brandTagline">Understand your report. Ask better questions.</span>
         </div>
       </div>
 
@@ -55,39 +53,38 @@
     <!-- SCREEN 1: UPLOAD -->
     <section id="screen-upload" class="screen active" aria-labelledby="upload-heading">
       <div class="hero-card">
-        <h1 id="upload-heading">Your health report, simplified.</h1>
-        <p class="hero-subtitle">
+        <h1 id="upload-heading" data-i18n="uploadHeading">Your health report, simplified.</h1>
+        <p class="hero-subtitle" data-i18n="heroSubtitle">
           Upload a fictional lab report (PDF or image) or enter values manually to see plain-English explanations,
           range comparisons against your report's printed ranges, and neutral questions for your doctor.
         </p>
 
         <div class="privacy-box" role="note">
-          <strong>Privacy &amp; Demo Notice:</strong>
-          Demo mode: Upload fictional reports only. Selected documents are sent to Google's Gemini API for processing.
-          Do not upload real patient information.
-          <p class="privacy-subtext">
-            ReportSaathi AI does not permanently save uploaded reports to disk or a database (temporary request
-            buffering
+          <strong data-i18n="privacyTitle">Privacy &amp; Demo Notice:</strong>
+          <span data-i18n="privacyBody">
+            Demo mode: Upload fictional reports only. Selected documents are sent to Google's Gemini API for processing.
+            Do not upload real patient information.
+          </span>
+          <p class="privacy-subtext" data-i18n="privacySubtext">
+            ReportSaathi AI does not permanently save uploaded reports to disk or a database (temporary request buffering
             may occur during processing). Data handling by external AI providers depends on their applicable policies
             and service tier.
           </p>
         </div>
 
         <div id="drop-zone" class="drop-zone" tabindex="0" role="button" aria-label="Upload a PDF, PNG, or JPEG report">
-          <input type="file" id="file-input" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"
-            hidden />
+          <input type="file" id="file-input" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg" hidden />
           <div class="drop-icon" aria-hidden="true">&#128196;</div>
-          <p class="drop-title">Drag and drop your fictional report here</p>
-          <p class="drop-hint">Supports PDF, PNG, JPEG &bull; Maximum file size: 4 MB</p>
-          <button type="button" id="browse-btn" class="btn btn-secondary">Browse files</button>
+          <p class="drop-title" data-i18n="dropTitle">Drag and drop your fictional report here</p>
+          <p class="drop-hint" data-i18n="dropHint">Supports PDF, PNG, JPEG &bull; Maximum file size: 4 MB</p>
+          <button type="button" id="browse-btn" class="btn btn-secondary" data-i18n="browseBtn">Browse files</button>
           <p id="selected-file-label" class="selected-file hidden"></p>
         </div>
 
         <label class="consent-row">
           <input type="checkbox" id="gemini-consent" />
-          <span>
-            I confirm this is a fictional/educational report and consent to sending it to Google's Gemini API for text
-            extraction.
+          <span data-i18n="consentLabel">
+            I confirm this is a fictional/educational report and consent to sending it to Google's Gemini API for text extraction.
           </span>
         </label>
 
@@ -126,34 +123,34 @@
     <section id="screen-verify" class="screen" aria-labelledby="verify-heading">
       <div class="screen-header">
         <div>
-          <h2 id="verify-heading">Verify report details</h2>
-          <p class="section-subtitle">
+          <h2 id="verify-heading" data-i18n="verifyHeading">Verify report details</h2>
+          <p class="section-subtitle" data-i18n="verifySubtitle">
             Compare extracted values against your report. Fix any highlighted or missing fields before analyzing.
           </p>
         </div>
-        <button type="button" id="back-to-upload-btn" class="btn btn-outline">Back</button>
+        <button type="button" id="back-to-upload-btn" class="btn btn-outline" data-i18n="backBtn">Back</button>
       </div>
 
       <div class="verify-grid">
         <div class="card preview-panel">
           <div class="panel-header">
-            <h3>Original Report</h3>
-            <a id="open-preview-link" class="preview-link hidden" target="_blank" rel="noopener noreferrer">
+            <h3 data-i18n="originalReportTitle">Original Report</h3>
+            <a id="open-preview-link" class="preview-link hidden" target="_blank" rel="noopener noreferrer" data-i18n="openPreviewLink">
               Open preview in new tab
             </a>
           </div>
           <div id="preview-container" class="preview-container">
-            <p class="muted-text">No document uploaded (Manual Entry Mode).</p>
+            <p class="muted-text" data-i18n="manualPreviewText">No document uploaded (Manual Entry Mode).</p>
           </div>
         </div>
 
         <div class="card table-panel">
           <div class="panel-header">
-            <h3>Test Values</h3>
-            <button type="button" id="add-row-btn" class="btn btn-small btn-secondary">+ Add row</button>
+            <h3 data-i18n="testValuesTitle">Test Values</h3>
+            <button type="button" id="add-row-btn" class="btn btn-small btn-secondary" data-i18n="addRowBtn">+ Add row</button>
           </div>
 
-          <div id="verify-warning" class="inline-warning hidden">
+          <div id="verify-warning" class="inline-warning hidden" data-i18n="verifyWarning">
             Fields highlighted in amber are missing, ambiguous, or need your review.
           </div>
 
@@ -161,10 +158,10 @@
             <table class="edit-table" aria-label="Editable laboratory test values">
               <thead>
                 <tr>
-                  <th>Test name</th>
-                  <th>Value</th>
-                  <th>Unit</th>
-                  <th>Printed reference range</th>
+                  <th data-i18n="thTestName">Test name</th>
+                  <th data-i18n="thValue">Value</th>
+                  <th data-i18n="thUnit">Unit</th>
+                  <th data-i18n="thPrintedRange">Printed reference range</th>
                   <th aria-label="Remove row"></th>
                 </tr>
               </thead>
@@ -174,13 +171,13 @@
 
           <label class="consent-row verify-check-row">
             <input type="checkbox" id="verify-checkbox" />
-            <span>
+            <span data-i18n="verifyCheckLabel">
               I have reviewed the test names, values, units, and printed reference ranges above.
             </span>
           </label>
 
           <div class="verify-actions">
-            <button type="button" id="analyze-btn" class="btn btn-primary" disabled>
+            <button type="button" id="analyze-btn" class="btn btn-primary" disabled data-i18n="analyzeBtn">
               Confirm and analyze
             </button>
           </div>
@@ -192,14 +189,15 @@
     <section id="screen-results" class="screen" aria-labelledby="results-heading">
       <div class="screen-header">
         <div>
-          <h2 id="results-heading">Your Report Summary</h2>
-          <p class="section-subtitle">Educational breakdown based on your verified values and printed reference ranges.
+          <h2 id="results-heading" data-i18n="resultsHeading">Your Report Summary</h2>
+          <p class="section-subtitle" data-i18n="resultsSubtitle">
+            Educational breakdown based on your verified values and printed reference ranges.
           </p>
         </div>
         <div class="results-top-actions">
-          <button type="button" id="edit-values-btn" class="btn btn-outline">Edit values</button>
-          <button type="button" id="print-btn" class="btn btn-outline">Print / Save PDF</button>
-          <button type="button" id="delete-data-btn" class="btn btn-danger-outline">Delete My Data</button>
+          <button type="button" id="edit-values-btn" class="btn btn-outline" data-i18n="editValuesBtn">Edit values</button>
+          <button type="button" id="print-btn" class="btn btn-outline" data-i18n="printBtn">Print / Save PDF</button>
+          <button type="button" id="delete-data-btn" class="btn btn-danger-outline" data-i18n="deleteDataBtn">Delete My Data</button>
         </div>
       </div>
 
@@ -207,25 +205,25 @@
       <div class="summary-cards">
         <div class="summary-card card-within">
           <span class="card-count" id="count-within">0</span>
-          <span class="card-label"><span aria-hidden="true">&#10003;</span> Within range</span>
+          <span class="card-label"><span aria-hidden="true">&#10003;</span> <span data-i18n="cardWithin">Within range</span></span>
         </div>
         <div class="summary-card card-below">
           <span class="card-count" id="count-below">0</span>
-          <span class="card-label"><span aria-hidden="true">&#8595;</span> Below range</span>
+          <span class="card-label"><span aria-hidden="true">&#8595;</span> <span data-i18n="cardBelow">Below range</span></span>
         </div>
         <div class="summary-card card-above">
           <span class="card-count" id="count-above">0</span>
-          <span class="card-label"><span aria-hidden="true">&#8593;</span> Above range</span>
+          <span class="card-label"><span aria-hidden="true">&#8593;</span> <span data-i18n="cardAbove">Above range</span></span>
         </div>
         <div class="summary-card card-unknown">
           <span class="card-count" id="count-unknown">0</span>
-          <span class="card-label"><span aria-hidden="true">?</span> Couldn't compare</span>
+          <span class="card-label"><span aria-hidden="true">?</span> <span data-i18n="cardUnknown">Couldn't compare</span></span>
         </div>
       </div>
 
       <!-- Python-computed factual summary -->
       <div class="card summary-text-card">
-        <h3>Overview</h3>
+        <h3 data-i18n="overviewTitle">Overview</h3>
         <p id="factual-summary" class="factual-summary"></p>
       </div>
 
@@ -285,21 +283,24 @@
 
       <!-- Disclaimer & Deletion Note -->
       <div class="disclaimer-box" role="note">
-        <strong>Medical Disclaimer:</strong>
-        ReportSaathi AI is an educational demonstration and does not provide medical diagnoses, prescriptions,
-        treatment recommendations or clinical decisions. Please discuss your results with a qualified healthcare
-        professional.
+        <strong data-i18n="disclaimerTitle">Medical Disclaimer:</strong>
+        <span data-i18n="disclaimer">
+          ReportSaathi AI is an educational demonstration and does not provide medical diagnoses, prescriptions,
+          treatment recommendations or clinical decisions. Please discuss your results with a qualified healthcare professional.
+        </span>
       </div>
 
       <p class="deletion-note">
-        <strong>Data Handling Note:</strong> Clicking <em>Delete My Data</em> clears all files, values, and results held
-        in this application and your browser. If a document was sent to Google's Gemini API, clearing local data cannot
-        guarantee deletion of information already transmitted to Google.
+        <strong data-i18n="deletionTitle">Data Handling Note:</strong>
+        <span data-i18n="deletionNote">
+          Clicking Delete My Data clears all files, values, and results held in this application and your browser.
+          If a document was sent to Google's Gemini API, clearing local data cannot guarantee deletion of information
+          already transmitted to Google.
+        </span>
       </p>
     </section>
   </main>
 
   <script src="{{ url_for('static', filename='script.js') }}"></script>
 </body>
-
 </html>
