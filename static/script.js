@@ -7,7 +7,7 @@
 (function () {
   "use strict";
 
-  const MAX_BYTES = 5 * 1024 * 1024;
+  const MAX_BYTES = 4 * 1024 * 1024;
   const ALLOWED_TYPES = new Set(["application/pdf", "image/png", "image/jpeg"]);
   const ALLOWED_EXT_RE = /\.(pdf|png|jpe?g)$/i;
 
@@ -129,7 +129,7 @@
       return;
     }
     if (file.size > MAX_BYTES) {
-      showAlert("File is too large. Maximum allowed size is 5 MB.", "error");
+      showAlert("File is too large. Maximum allowed size is 4 MB.", "error");
       return;
     }
 

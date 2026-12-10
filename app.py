@@ -27,7 +27,7 @@ from knowledge import get_report_doctor_questions, get_test_questions, lookup_te
 
 load_dotenv()
 
-MAX_UPLOAD_BYTES = 5 * 1024 * 1024  # 5 MB
+MAX_UPLOAD_BYTES = 4 * 1024 * 1024  # 4 MB (stays under Vercel's 4.5 MB payload limit)
 SAMPLES_DIR = Path(__file__).resolve().parent / "samples"
 SAMPLE_FILES = {
     "clean": "sample_clean.json",
@@ -107,7 +107,7 @@ def extract_report():
     if not file_bytes:
         return jsonify({"error": "The uploaded file is empty."}), 400
     if len(file_bytes) > MAX_UPLOAD_BYTES:
-        return jsonify({"error": "File is too large. Maximum allowed size is 5 MB."}), 413
+        return jsonify({"error": "File is too large. Maximum allowed size is 4 MB."}), 413
 
     mime_type = validate_file_signature(file_bytes, uploaded.filename, uploaded.content_type or "")
     if mime_type is None:
@@ -223,8 +223,8 @@ def analyze_report():
 
 @app.errorhandler(413)
 def request_entity_too_large(_error):
-    """Return friendly JSON error when an upload exceeds 5 MB."""
-    return jsonify({"error": "File is too large. Maximum allowed size is 5 MB."}), 413
+    """Return friendly JSON error when an upload exceeds 4 MB."""
+    return jsonify({"error": "File is too large. Maximum allowed size is 4 MB."}), 413
 
 
 if __name__ == "__main__":
