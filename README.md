@@ -250,7 +250,7 @@ ReportSaathi AI is deployed on Vercel's native Python Flask runtime at **[https:
 ## 12. Testing and Quality Assurance
 
 <details open>
-<summary><strong>Automated Test Suite: 89 Passed, 0 Failed, 0 Skipped (<code>pytest -v</code>)</strong></summary>
+<summary><strong>Automated Test Suite: 89 Passed, 0 Failed, 0 Skipped (<code>pytest -v</code> in 2.79s)</strong></summary>
 
 - **Unit Tests ([`tests/test_analyzer.py`](tests/test_analyzer.py)) - 56 passed:**
   - Range boundaries, Indian/Western/decimal-comma grouping, conflicting comma styles, multi-interval/sex/pregnancy/age categories (`13-17 (M) 12-15 (F)`, `Pregnant: 11.0-14.0`).
@@ -262,13 +262,17 @@ ReportSaathi AI is deployed on Vercel's native Python Flask runtime at **[https:
 
 </details>
 
-### Live Production Verification (`https://reportsaathi-ai.vercel.app`)
+### Production QA Evidence (`https://reportsaathi-ai.vercel.app/`)
+
+- **Live Browser E2E (Headless Chrome CDP):** Zero console errors (`[]`) and zero network failures (`[]`) across Upload, Verification, and Results screens; all 3 instant presets ([`sample_cbc.json`](samples/sample_cbc.json), [`sample_glucose_lipid.json`](samples/sample_glucose_lipid.json), [`sample_thyroid_wellness.json`](samples/sample_thyroid_wellness.json)), sorting, **Copy Doctor Summary**, and **Delete My Data** verified.
+- **Bilingual & Responsiveness:** Verified instant English ↔ Hindi switching (`संदर्भ सीमा के भीतर`) with `0` horizontal overflow at both desktop (`1280×720`) and mobile (`390×844`) viewports.
+- **Asset Parity & Hygiene:** Live [`static/script.js`](static/script.js) (`47a7fb4311e3`) and [`static/style.css`](static/style.css) (`d74bbdf9934e`) match GitHub `main`; zero real patient reports, credentials, or sensitive screenshots are stored in the repository.
 
 | Test Case | Endpoint | HTTP Status | Observed Output |
 |---|---|---|---|
-| Homepage & static assets | `GET /`, `/static/style.css`, `/static/script.js` | `200 OK` | Rendered UI; zero `AIza` keys in HTML |
+| Homepage & static assets | `GET /`, [`static/style.css`](static/style.css), [`static/script.js`](static/script.js) | `200 OK` | Rendered UI; zero `AIza` keys in HTML |
 | Health check | `GET /health` | `200 OK` | `{"gemini_configured": true, "status": "ok"}` |
-| Sample & deterministic analysis | `GET /api/sample` → `POST /api/analyze` | `200 OK` | 6 tests → `4 within, 1 below, 1 above` |
+| 14 reported aliases + conflict + dimensionless | `POST /api/analyze` | `200 OK` | `14/14` Hindi explanations matched; `Mentzer index` → `Within range`; `Vit D (25-OH)` (`ng/dL` vs `ng/mL`) → `Couldn't compare` |
 | Live Gemini PDF extraction | `POST /api/extract` ([`fictional_report.pdf`](samples/fictional_report.pdf)) → `/api/analyze` | `200 OK` | `Hemoglobin 10.5 g/dL (12.0-15.5)` → `Below range` |
 | Live Gemini PNG extraction | `POST /api/extract` ([`fictional_report_table.png`](samples/fictional_report_table.png)) | `200 OK` | Extracted all 3 rows (`Hemoglobin`, `WBC`, `Fasting Glucose`) |
 | Invalid file signature | `POST /api/extract` (`MZ_FAKE_EXE`) | `400 Bad Request` | Rejected with friendly error message |
@@ -279,12 +283,12 @@ ReportSaathi AI is deployed on Vercel's native Python Flask runtime at **[https:
 
 | Official Evaluation Criterion | Implemented Solution | Evidence / Source File | Validation Method | Known Limitations |
 |---|---|---|---|---|
-| **Code Quality** | Modular separation of web routes, range math, medical dictionary, and AI extraction | [`app.py`](app.py), [`analyzer.py`](analyzer.py), [`knowledge.py`](knowledge.py), [`ai_service.py`](ai_service.py) | `pip check` + 61 `pytest` tests | Pinned deps in [`requirements.txt`](requirements.txt) |
-| **Security** | `.env` excluded, 4 MB & magic-byte checks, consent gate, prompt-injection isolation, `textContent`-only DOM, `Delete My Data` + `AbortController`, per-IP rate limits on `/api/extract` & `/api/analyze`, `debug=False` | [`app.py`](app.py), [`ai_service.py`](ai_service.py), [`static/script.js`](static/script.js), [`prompts/extraction.txt`](prompts/extraction.txt), [`.gitignore`](.gitignore) | `tests/test_safety.py` + `Select-String` secret scan | In-memory rate limiter is per-instance; magic-byte check is preliminary |
-| **Efficiency** | Deterministic Python range/summary math, `@lru_cache` on prompts, 22s Gemini timeout + 48s extraction deadline, bounded 8s unknown-test lookup (max 5 unique) | [`analyzer.py`](analyzer.py), [`ai_service.py`](ai_service.py), [`static/style.css`](static/style.css) | 61 tests in `2.85s`; repo `< 1 MB` | External Gemini latency depends on API tier |
-| **Testing** | 35 deterministic unit tests + 26 mocked integration/safety tests + live Vercel PDF/PNG smoke tests | [`tests/test_analyzer.py`](tests/test_analyzer.py), [`tests/test_safety.py`](tests/test_safety.py), [`samples/`](samples/) | `pytest -v` + live `POST /api/extract` | No automated browser UI runner (e.g., Playwright) in CI |
-| **Accessibility** | Semantic landmarks, `aria-live="polite"`, `aria-label` on inputs, `aria-expanded` on details, `:focus-visible`, responsive CSS, status icons (`✓`, `↓`, `↑`, `?`) + text | [`templates/index.html`](templates/index.html), [`static/style.css`](static/style.css), [`static/script.js`](static/script.js) | Manual inspection + mobile/desktop screenshot capture | No automated `axe-core` WCAG scan in CI |
-| **Problem Statement Alignment** | PDF/PNG/JPEG/manual input, 15-test MedlinePlus dictionary, deterministic range comparison, neutral doctor questions, privacy notice, disclaimer, print/PDF | [`templates/index.html`](templates/index.html), [`knowledge.py`](knowledge.py), [`analyzer.py`](analyzer.py) | End-to-end browser & API verification | Sex-specific/tiered ranges & cross-scale conversions return `Couldn't compare` |
+| **Code Quality** | Modular separation of web routes, range math, medical dictionary, and AI extraction | [`app.py`](app.py), [`analyzer.py`](analyzer.py), [`knowledge.py`](knowledge.py), [`ai_service.py`](ai_service.py) | `pip check` + 89 `pytest` tests (`2.79s`) | Pinned deps in [`requirements.txt`](requirements.txt) |
+| **Security** | `.env` excluded, 4 MB & magic-byte checks, consent gate, prompt-injection isolation, `textContent`-only DOM, `Delete My Data` + `AbortController`, per-IP rate limits on `/api/extract` & `/api/analyze`, `debug=False` | [`app.py`](app.py), [`ai_service.py`](ai_service.py), [`static/script.js`](static/script.js), [`prompts/extraction.txt`](prompts/extraction.txt), [`.gitignore`](.gitignore) | [`tests/test_safety.py`](tests/test_safety.py) + `Select-String` secret scan | In-memory rate limiter is per-instance; magic-byte check is preliminary |
+| **Efficiency** | Deterministic Python range/summary math, `@lru_cache` on prompts, 22s Gemini timeout + 48s extraction deadline, bounded 8s unknown-test lookup (max 5 unique) | [`analyzer.py`](analyzer.py), [`ai_service.py`](ai_service.py), [`static/style.css`](static/style.css) | 89 tests in `2.79s`; repo `< 1 MB` | External Gemini latency depends on API tier |
+| **Testing** | 56 deterministic unit tests + 33 mocked integration/safety tests + live Vercel PDF/PNG & Chrome CDP E2E | [`tests/test_analyzer.py`](tests/test_analyzer.py), [`tests/test_safety.py`](tests/test_safety.py), [`samples/`](samples/) | `pytest -v` + live `https://reportsaathi-ai.vercel.app/` | No automated Playwright or `axe-core` runner in CI |
+| **Accessibility** | Semantic landmarks, full EN/हिंदी switcher (`संदर्भ सीमा के भीतर`), `aria-live="polite"`, `aria-label` on inputs, `aria-expanded` on details, `:focus-visible`, responsive CSS, status icons (`✓`, `↓`, `↑`, `?`) + text | [`templates/index.html`](templates/index.html), [`static/style.css`](static/style.css), [`static/script.js`](static/script.js) | Chrome CDP at `1280×720` & `390×844` (`0` overflow) | No automated `axe-core` WCAG scan in CI |
+| **Problem Statement Alignment** | PDF/PNG/JPEG/manual/3 instant presets, aligned visual range bars, 35-test EN/HI dictionary, test relationships, neutral doctor questions, Copy Doctor Summary, print/PDF, disclaimer | [`templates/index.html`](templates/index.html), [`knowledge.py`](knowledge.py), [`analyzer.py`](analyzer.py) | End-to-end browser & API verification | Sex/pregnancy/age-specific ranges & cross-scale conversions return `Couldn't compare` |
 
 ---
 
